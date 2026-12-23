@@ -40,7 +40,7 @@ export class Stage {
     r.toneMappingExposure = o.exposure == null ? 1.0 : o.exposure;
     this.bloom = { strength: o.bloom == null ? 0.7 : o.bloom, threshold: o.threshold == null ? 1.0 : o.threshold, knee: 0.6, levels: 4 };
     this.look = { saturation: o.saturation == null ? 1.08 : o.saturation, vignette: o.vignette == null ? 0.3 : o.vignette };
-    this.q = -1; this.Q = QUALITY[0]; this.w = 0; this.h = 0; this.rtScene = null; this.rtLv = [];
+    this.q = -1; this.Q = QUALITY[0]; this.w = 0; this.h = 0; this.rtScene = null; this.rtLv = []; this.external = !!o.external;
     this._qs = new THREE.Scene(); this._qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this._quad = new THREE.Mesh(TRI, null); this._quad.frustumCulled = false; this._qs.add(this._quad);
     const sm = (fs, uniforms, add) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms, depthTest: false, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NoBlending, transparent: !!add });
@@ -77,7 +77,7 @@ export class Stage {
     this.renderer.setPixelRatio(pr); this.renderer.setSize(w, h, false);
     this.pw = Math.max(2, Math.floor(w * pr)); this.ph = Math.max(2, Math.floor(h * pr));
     this._free();
-    if (this.Q.bloom && this.hdr) {
+    if (this.Q.bloom && this.hdr && !this.external) {      // external = 게임이 화면 다듬기를 따로 한다(테니스 post.js) — 여기 그림판은 만들지 않는다
       try {
         const samples = APPLE_TOUCH || pr >= 2 ? 0 : 4;      // 아이패드는 화면이 촘촘해서 겹쳐 그리기(MSAA) 없이도 매끈하다
         this.rtScene = new THREE.WebGLRenderTarget(this.pw, this.ph, { type: THREE.HalfFloatType, samples, depthBuffer: true, stencilBuffer: false });

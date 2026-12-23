@@ -16,7 +16,9 @@
  *  · 신호 서버(PeerJS 무료 서버)로 가는 것은 방 번호와 WebRTC 연결 정보뿐. 이름 · 기기 정보는 보내지 않고, 게임 사건은 폰↔패드끼리만 오간다.
  *  · 폰이 판정해 보내는 사건: swing · tilt · lift · dip · shake · step · jump · land · squat · press · release
  *      공통 칸: player(1~4) · t(패드 시각 ms) · src('phone'|'touch')
- *      swing   { power 0~1, dir 'left'|'right'|'up'|'down', yaw -1~1(+ = 왼쪽으로), g(°/s 꼭짓점), a(m/s² 꼭짓점) }
+ *      swing   { power 0~1, dir 'left'|'right'|'up'|'down', yaw -1~1(+ = 왼쪽으로), g(°/s 꼭짓점), a(m/s² 꼭짓점),
+ *                vz(m/s · 휘두르는 동안 위(+) · 아래(−)로 움직인 빠르기 — 아래→위 = 회전 걸기 · 위→아래 = 깎아 치기),
+ *                roll(°/s · 꼭짓점 둘레 팔 축 손목 돌림 · + = 위에서 봐 반시계 = 왼쪽으로) }
  *      release { id, held(ms), power 0~1, weak(너무 약함), twist(°/s · + = 왼쪽으로 휨), g, a }
  *      tilt    { dir 'left'|'right'|'fwd'|'back'|'center', lr(°), fb(°) }
  *  · 원시값 묶음 'raw'(게임이 stream:true 로 청했을 때 · 30Hz 이하): a(중력 뺀 가속) · r(회전 속도) · u(위쪽 방향) · tl[좌우°, 앞뒤°] · gm · am · ang
@@ -253,9 +255,12 @@ export class MotionSense {
       this.hasLinear = false;
       const m0 = vlen(g);
       if (this.n < 3 || this._resnap || (this.gmRaw < 60 && Math.abs(m0 - 9.81) < 1.2 && dot(this.u, g) < 0)) this.u = vnorm(g);   // 처음 · 부호가 바뀐 때 · 거꾸로 잡힌 때는 바로 맞춘다
-      if (rb) {              // 회전으로 먼저 돌리고(du/dt = -ω×u)
-        const w0 = this._mapGyro(rb, this.gyroMap), wr = [w0[0] / DEG, w0[1] / DEG, w0[2] / DEG], d = cross(wr, this.u);
-        this.u = vnorm([this.u[0] - d[0] * dts, this.u[1] - d[1] * dts, this.u[2] - d[2] * dts]);
+      if (rb) {              // 회전으로 먼저 돌리고(du/dt = -ω×u) — 한 칸에 크게 도는 30Hz 기기도 맞게, 작은 걸음 대신 그 각도만큼 통째로 돌린다
+        const w0 = this._mapGyro(rb, this.gyroMap), wr = [w0[0] / DEG, w0[1] / DEG, w0[2] / DEG], wl = vlen(wr), th = wl * dts;
+        if (th > 1e-6) {
+          const k = [-wr[0] / wl, -wr[1] / wl, -wr[2] / wl], u = this.u, kx = cross(k, u), kd = dot(k, u), c0 = Math.cos(th), s0 = Math.sin(th);
+          this.u = vnorm([u[0] * c0 + kx[0] * s0 + k[0] * kd * (1 - c0), u[1] * c0 + kx[1] * s0 + k[1] * kd * (1 - c0), u[2] * c0 + kx[2] * s0 + k[2] * kd * (1 - c0)]);
+        }
       }
       const m = vlen(g);     // 가만히 있을 때만 가속으로 천천히 바로잡는다
       if (Math.abs(m - 9.81) < 1.2 && this.gmRaw < 200) {
@@ -351,11 +356,13 @@ export class MotionSense {
     if (S.state === 0) {
       if (t < S.blockUntil || gm < c.swingStart) return;
       S.state = 1; S.t0 = t; S.gPeak = gm; S.tPeak = t; S.aPeak = am; S.yawTurn = 0; S.turn = 0; S.dv = 0;
+      let tl = t;
       this._buf.back(o => {                           // 시작 직전 150ms 도 같이 본다
         if (t - o.t > 150) return false;
         if (o.t === t) return true;
         if (o.am > S.aPeak) S.aPeak = o.am;
-        S.dv += o.av * 0.0167; S.yawTurn += o.yaw * 0.0167; S.turn += o.gm * 0.0167;
+        S.dv += o.av * clamp((tl - o.t) / 1000, 0.004, 0.05); tl = o.t;      // 위아래 속도는 실제 간격으로(30Hz 기기에서 반으로 줄지 않게)
+        S.yawTurn += o.yaw * 0.0167; S.turn += o.gm * 0.0167;
         return true;
       });
     }
@@ -371,7 +378,7 @@ export class MotionSense {
           const dir = Math.abs(yawFrac) >= 0.45 ? (yawFrac > 0 ? 'left' : 'right') : (S.dv >= 0 ? 'up' : 'down');
           this._fire('swing', {
             power: r2(Math.max(0.05, this._power(Math.max(S.gPeak, 0.9 * gyroEq(S.aPeak)), c.swingStart, c.swingFullGyro))),
-            dir, yaw: r2(yawFrac), g: Math.round(S.gPeak), a: r1(S.aPeak), turn: Math.round(S.turn), vz: r1(S.dv),
+            dir, yaw: r2(yawFrac), g: Math.round(S.gPeak), a: r1(S.aPeak), turn: Math.round(S.turn), vz: r1(S.dv), roll: this._swingRoll(S.tPeak, t),
           }, S.tPeak);
         }
         S.state = 2;
@@ -380,6 +387,21 @@ export class MotionSense {
       if (gm < c.swingEnd) { S.state = 0; S.blockUntil = t + c.swingGapMs; }
       else if (t - S.tPeak > 900) { S.state = 0; S.blockUntil = t + c.swingGapMs; }
     }
+  }
+
+  /* 휘두를 때 손목 돌림: 꼭짓점 앞뒤 «중력 뺀 가속»의 평균 방향 = 손 → 어깨(팔 축 · 꼭짓점에서는 원 운동의 안쪽 힘이 거의 전부).
+     그 팔 축을 수평으로 눕힌 방향 둘레의 회전(°/s) 평균 — 수평으로 휘두르는 회전(세로축 둘레)은 여기에 안 섞인다. 꼭짓점 90ms 앞 ~ 지금 */
+  _swingRoll(tPeak, tEnd) {
+    if (!this.hasGyro) return 0;
+    const ax = [0, 0, 0], um = [0, 0, 0]; let an = 0;
+    this._buf.back(o => { if (o.t > tPeak + 70) return true; if (o.t < tPeak - 70) return false; for (let i = 0; i < 3; i++) { ax[i] += o.f[i] - o.u[i] * 9.81; um[i] += o.u[i]; } an++; return true; });
+    if (!an || vlen(ax) / an < 6) return 0;
+    const u = vnorm(um), k = dot(ax, u), ah = [ax[0] - u[0] * k, ax[1] - u[1] * k, ax[2] - u[2] * k];
+    if (vlen(ah) < vlen(ax) * 0.4) return 0;                 // 팔이 거의 위아래로 서 있다(서브 따위) — 못 잰다
+    const axis = vnorm(ah);
+    let tw = 0, n = 0;
+    this._buf.back(o => { if (o.t > tEnd) return true; if (o.t < tPeak - 90) return false; tw += dot(o.w, axis); n++; return true; });
+    return n ? Math.round(tw / n) : 0;
   }
 
   /* ── 꾹 누르고 던지기: press() 로 시작, release() 뒤 조금(70ms) 더 보고 세기 · 비틀림을 잰다 ── */

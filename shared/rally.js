@@ -35,11 +35,13 @@ export function inCourt(sp, x, z, team, doubles = false, box = null) {
 }
 
 /* ═══════════════════════════════ 공 ═══════════════════════════════ */
+/* 공 회전: spin + = 위로 감아 친 공(회전 걸기 — 빨리 떨어지고 튀면 높이 · 앞으로 뻗음), − = 깎아 친 공(떠서 가고 튀면 낮게 · 느려짐). 0 = 회전 없음(예전 그대로) */
+export const spinG = s => (s > 0 ? 3.0 * s : 1.6 * s);
 export class Ball {
-  constructor(sp) { this.sp = sp; this.p = [0, 1, 0]; this.v = [0, 0, 0]; this.live = false; this.bounces = 0; this.netted = false; this.t = 0; this.by = -1; }
-  /* 치기: 자리 p 에서 속도 v 로. by = 친 팀 */
-  launch(p, v, by) { this.p = p.slice(); this.v = v.slice(); this.live = true; this.bounces = 0; this.netted = false; this.by = by; this.crossed = false; }
-  copy(o) { this.p = o.p.slice(); this.v = o.v.slice(); this.live = o.live; this.bounces = o.bounces; this.netted = o.netted; this.by = o.by; this.crossed = o.crossed; this.t = o.t; return this; }
+  constructor(sp) { this.sp = sp; this.p = [0, 1, 0]; this.v = [0, 0, 0]; this.live = false; this.bounces = 0; this.netted = false; this.t = 0; this.by = -1; this.spin = 0; }
+  /* 치기: 자리 p 에서 속도 v 로. by = 친 팀 · spin = 회전(위 설명) */
+  launch(p, v, by, spin = 0) { this.p = p.slice(); this.v = v.slice(); this.live = true; this.bounces = 0; this.netted = false; this.by = by; this.crossed = false; this.spin = spin || 0; }
+  copy(o) { this.p = o.p.slice(); this.v = o.v.slice(); this.live = o.live; this.bounces = o.bounces; this.netted = o.netted; this.by = o.by; this.crossed = o.crossed; this.t = o.t; this.spin = o.spin || 0; return this; }
   /* dt 초 진행. 일어난 일은 out 에 담는다: { type:'bounce', x, z, n, t } · { type:'net', x, y, t } */
   step(dt, out) {
     if (!this.live) return;
@@ -47,7 +49,7 @@ export class Ball {
     let left = dt;
     while (left > 1e-9) {
       const h = Math.min(H, left); left -= h; this.t += h;
-      v[1] -= b.g * h;
+      v[1] -= (b.g + (this.spin ? spinG(this.spin) : 0)) * h;
       if (b.drag) { const k = Math.max(0, 1 - b.drag * h); v[0] *= k; v[1] *= k; v[2] *= k; }
       const z0 = p[2];
       p[0] += v[0] * h; p[1] += v[1] * h; p[2] += v[2] * h;
@@ -58,7 +60,8 @@ export class Ball {
         } else this.crossed = true;
       }
       if (p[1] < floor && v[1] < 0) {
-        p[1] = floor; v[1] = -v[1] * b.bounce; v[0] *= b.grip; v[2] *= b.grip; this.bounces++;
+        const s = this.spin, up = s > 0 ? 1 + 0.16 * s : 1 + 0.3 * s, run = s > 0 ? 1 + 0.08 * s : 1 + 0.12 * s;
+        p[1] = floor; v[1] = -v[1] * b.bounce * up; v[0] *= b.grip * run; v[2] *= b.grip * run; this.bounces++; this.spin *= 0.3;
         if (out) out.push({ type: 'bounce', x: p[0], z: p[2], n: this.bounces, t: this.t, speed: Math.abs(v[1]) });
         if (this.bounces > 4 || Math.abs(v[1]) < 0.4) { v[1] = 0; if (this.bounces > 5) this.live = false; }
       }
@@ -67,7 +70,8 @@ export class Ball {
   /* 앞으로 어떻게 될지 미리 셈한다(공은 그대로 둔다).
      → { bounce:{x,z,t}(첫 바닥) , contact:{x,y,z,t}(치기 좋은 때 — 한 번 튄 뒤 치기 좋은 높이로 올라올 때 / 안 튀는 종목은 그 높이로 내려올 때), second:{t}(두 번째 바닥), net:bool } */
   predict(maxT = 6) {
-    const g = new Ball(this.sp).copy(this), ev = [], res = { bounce: null, contact: null, second: null, net: false }, need = this.sp.rule.bounces, hitY = this.sp.rule.hitY || 1.1;
+    const g = new Ball(this.sp).copy(this), ev = [], res = { bounce: null, contact: null, second: null, net: false, apex: g.p[1], high: null }, need = this.sp.rule.bounces, hitY = this.sp.rule.hitY || 1.1;
+    const highY = this.sp.rule.highY || 2.5;           // 튀기 전에 머리 위에서 칠 수 있는 높이(스매시) — 높이 뜬 공(로브)이 내려오며 지나는 곳
     let t = 0, lastY = g.p[1], rising = false;
     while (t < maxT && g.live) {
       ev.length = 0; g.step(H * 2, ev); t += H * 2;
@@ -76,6 +80,7 @@ export class Ball {
         if (e.type === 'bounce') { if (!res.bounce) res.bounce = { x: e.x, z: e.z, t }; else if (!res.second) { res.second = { t }; return res; } }
       }
       const y = g.p[1];
+      if (!res.bounce) { if (y > res.apex) res.apex = y; if (!res.high && lastY > highY && y <= highY && g.crossed && Math.abs(g.p[2]) > 3.5) res.high = { x: g.p[0], y, z: g.p[2], t }; }
       if (!res.contact) {
         if (need === 0) { if (lastY > hitY && y <= hitY && g.crossed) res.contact = { x: g.p[0], y, z: g.p[2], t }; }
         else if (res.bounce) {
@@ -94,13 +99,14 @@ export class Ball {
  *  네트를 clear(m) 넘게 넘지 못하면 조금씩 더 띄운다(lob = 처음부터 높이 띄우기).                                   */
 export function planShot(sp, from, to, pace, o = {}) {
   const b = sp.ball, c = sp.court, floor = (c.tableY || 0) + b.r, dx = to.x - from[0], dz = to.z - from[2], dist = Math.hypot(dx, dz) || 0.01;
+  const g = b.g + (o.spin ? spinG(o.spin) : 0);             // 회전 공은 떨어지는 빠르기가 다르다
   let T = dist / Math.max(1, pace) * (o.lob ? 1.55 : 1), v = null;
   const clear = o.clear == null ? 0.35 : o.clear;
   for (let i = 0; i < 24; i++) {
-    const vy = (floor - from[1] + 0.5 * b.g * T * T) / T;
+    const vy = (floor - from[1] + 0.5 * g * T * T) / T;
     v = [dx / T, vy, dz / T];
     if (from[2] * to.z >= 0) break;                           // 네트를 안 넘는 공(토스 따위)
-    const tn = -from[2] / v[2], yn = from[1] + vy * tn - 0.5 * b.g * tn * tn;
+    const tn = -from[2] / v[2], yn = from[1] + vy * tn - 0.5 * g * tn * tn;
     if (yn >= c.netH + b.r + clear) break;
     T *= 1.07;
   }

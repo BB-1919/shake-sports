@@ -9,7 +9,14 @@
 3. 패드에서 게임을 고르고 «시작!». 폰은 한 대를 돌려 써도 되고(볼링), 저마다 이어도 됩니다(4대까지). 폰이 없으면 패드 화면을 손가락으로 밀어서 합니다.
 
 - 볼링: 폰을 좌우로 기울여 설 자리를 잡고, 단추를 꾹 누른 채 팔을 뒤에서 앞으로 흔들다가 앞에서 손을 뗍니다. 세게 흔들수록 빠르고, 떼는 순간 손목을 비틀면 휩니다.
-- 테니스: 공이 동그라미에 닿을 때 폰을 휘두릅니다(왼쪽 · 오른쪽으로 휘두른 쪽으로 공이 갑니다). 서브는 폰을 위로 번쩍 들었다가 내려칩니다. 선수는 저절로 뜁니다.
+- 테니스: 공이 동그라미에 닿을 때 폰을 휘두릅니다. 서브는 폰을 위로 번쩍 들었다가 내려칩니다.
+  - 움직이기: 휘두르지 않을 때 폰을 좌우 · 앞뒤로 기울이면 선수가 그쪽으로 뜁니다. 메뉴 «선수 움직이기»에서 반자동(기본 · 공 쪽으로 천천히 가고 기울이면 빨라짐) · 자동 이동(어린이 · 처음) · 기울여서만을 고릅니다.
+  - 코스: 일찍 치면 대각선, 늦게 치면 직선. 맞는 순간 손목을 돌리면 그쪽으로 더 밉니다.
+  - 기술: 아래→위로 휘두르면 회전 걸기(높이 튐) · 위→아래는 깎아 치기(낮고 느림) · 위로 크게 들면 로브 · 높은 공을 내려치면 스매시.
+  - 세기: 세게 휘두를수록 공이 빠릅니다. 너무 세게 휘두르면서 때가 어긋나면 길게 · 옆으로 나갈 수 있습니다.
+  - 판정: «완벽 · 좋아 · 빨라 · 늦어»가 크게 뜨고 정확도(%)에 쌓입니다. «완벽»이면 잠깐 느린 화면.
+  - 누구랑: 혼자(나 vs 컴퓨터) · 둘이 겨루기(폰 2대 · 1:1, 코트 양쪽) · 둘이 한 팀(폰 2대 · 복식).
+  - 맥에서는 키보드로도: ← → ↑ ↓ = 1P 움직이기 · 스페이스 = 1P 휘두르기 / W A S D = 2P · 엔터 = 2P 휘두르기.
 
 ## 파일
 
@@ -21,10 +28,10 @@
 | `shared/fx.js` | 소리(Web Audio 로 직접 만듦) · 종이 꽃가루 · 큰 글자 효과 · 품질 자동 조절 |
 | `shared/stage.js` | 3D 무대 도구 — 빛 번짐 · 바닥 반사 · 꼬리 · 불꽃 · 관중 |
 | `shared/rally.js` | 라켓 운동 공용 엔진 — 공(날기 · 튀기 · 네트) · 라켓(보낼 곳 → 속도) · 판정(때 맞추기 · 안팎 · 점수) · 컴퓨터 상대. 배드민턴 · 탁구는 값만 넣으면 같은 엔진으로 돈다 |
-| `shared/people.js` | 선수 캐릭터(직접 만든 3D) — 달리기 · 휘두르기 · 서브 · 기뻐하기 |
+| `shared/people.js` | 선수 캐릭터(직접 만든 3D) — 달리기 · 휘두르기 · 서브 · 기뻐하기(테니스는 3D 사람 모형을 못 받았을 때만 이것으로) |
 | `bowling/` | 볼링 — `index.html`(놀이) · `alley.js`(볼링장 그림) · `lane.js`(물리 · 점수 규칙) |
-| `tennis/` | 테니스 — `index.html`(놀이) · `court.js`(경기장 그림) |
-| `assets/` | 첫 화면에 쓰는 게임 대표 그림(게임 화면을 찍은 것) |
+| `tennis/` | 테니스 — `index.html`(놀이 · 조작 · 판정) · `court.js`(경기장 · 하늘 빛 · 그림자) · `player.js`(3D 선수 — 뼈 · 움직임 · 옷 색 · 라켓) · `post.js`(화면 다듬기 — 그늘 · 빛 번짐 · 톤매핑) · `sfx.js`(녹음 소리, 없으면 합성 소리) |
+| `assets/` | 첫 화면 대표 그림(게임 화면을 찍은 것) · 테니스 자료 `chars/`(사람 모형 · 움직임) · `tex/`(코트 · 잔디 · 그물 · 펜스) · `env/`(하늘) · `sfx/`(소리) — 출처는 아래 «그림 · 모형 · 소리» |
 | `_dev/` · `shots/` · `test/` | 시험 도구 · 사진과 녹화 · 보고 때 사본(올릴 때는 빼도 됩니다) |
 
 ## 올릴 때
@@ -46,7 +53,29 @@
 
 ## 그림 · 모형 · 소리
 
-받아 온 3D 모형 · 그림 · 소리 파일은 **없습니다**. 볼링장 · 핀 · 공 · 테니스 경기장 · 선수 · 관중 · 네온 간판은 모두 three.js 코드로 직접 만들었고, 소리는 Web Audio 로 직접 합성합니다. `assets/` 의 그림은 이 게임 화면을 찍은 것입니다.
+볼링 · 관중 · 간판 · 테니스 경기장 뼈대는 three.js 코드로 직접 만들었고, 볼링 소리는 Web Audio 로 직접 합성합니다. 테니스 2판에서 받아 쓴 자료는 아래뿐이고 **모두 CC0(퍼블릭 도메인 기증)** 입니다 — 받기 전에 그 자료 쪽의 라이선스 줄을 직접 확인했습니다(2026-12-23). 받은 파일을 잘라 · 줄여 · 합쳐 `assets/` 에 넣었습니다(다듬은 도구는 `_dev/v2/`). 합계 약 5.4MB.
+
+| 무엇 | 파일 | 받은 곳 | 라이선스 |
+|---|---|---|---|
+| 사람 몸(남 · 여) · 머리카락 · 살 · 눈 그림 — Universal Base Characters(Quaternius) | `assets/chars/body_m.glb` · `body_f.glb` · `hair.glb` · `*.jpg` | https://quaternius.itch.io/universal-base-characters | CC0 1.0 |
+| 사람 움직임(서 있기 · 뛰기 · 기뻐하기 등) — Universal Animation Library(Quaternius) · 테니스 자세는 이 뼈에 맞춰 직접 만듦 | `assets/chars/anims.glb` | https://quaternius.itch.io/universal-animation-library | CC0 1.0 |
+| 하늘 사진(HDRI) — Kloofendal 48d Partly Cloudy (Pure Sky) · Greg Zaal · Jarod Guest | `assets/env/sky_1k.hdr` | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | CC0 |
+| 코트 바닥 결(노멀 · 거칠기) — PaintedPlaster017 | `assets/tex/court_n.jpg` · `court_r.jpg` | https://ambientcg.com/view?id=PaintedPlaster017 | CC0 1.0 |
+| 잔디 — Grass004 | `assets/tex/grass_c.jpg` · `grass_n.jpg` | https://ambientcg.com/view?id=Grass004 | CC0 1.0 |
+| 그물 — Net004A | `assets/tex/net.png` | https://ambientcg.com/view?id=Net004A | CC0 1.0 |
+| 철망 펜스 — Fence007A | `assets/tex/fence.png` | https://ambientcg.com/view?id=Fence007A | CC0 1.0 |
+| 라켓 소리(약) — Hit a ball · Breviceps | `assets/sfx/hit_soft.mp3` | https://freesound.org/people/Breviceps/sounds/457039/ | CC0 1.0 |
+| 라켓 소리(보통) — Tennis-Ball-Hit · kletton97 | `assets/sfx/hit_mid.mp3` | https://freesound.org/people/kletton97/sounds/710041/ | CC0 1.0 |
+| 라켓 소리(세게) — Tennis smash · gprosser | `assets/sfx/hit_hard.mp3` | https://freesound.org/people/gprosser/sounds/412863/ | CC0 1.0 |
+| 공 튐 — Sports Tennis Ball Bouncing · amsaenz03 | `assets/sfx/bounce.mp3` | https://freesound.org/people/amsaenz03/sounds/788264/ | CC0 1.0 |
+| 그물에 걸림 — Net Impact Tennis Ball · amsaenz03 | `assets/sfx/net.mp3` | https://freesound.org/people/amsaenz03/sounds/788265/ | CC0 1.0 |
+| 헛스윙 바람 — Swinging staff whoosh (strong) 04 · Nightflame | `assets/sfx/whoosh.mp3` | https://freesound.org/people/Nightflame/sounds/422513/ | CC0 1.0 |
+| 심판 «Out!» — American Baseball The Umpire · jcookvoice | `assets/sfx/out.mp3` | https://freesound.org/people/jcookvoice/sounds/625473/ | CC0 1.0 |
+| 관중 환호 — Crowd Cheer 2 · BerlinGameScene.com | `assets/sfx/cheer.mp3` | https://freesound.org/people/BerlinGameScene/sounds/267248/ | CC0 1.0 |
+| 박수 — Large Crowd Applauds Tennis · craigsmith | `assets/sfx/applause.mp3` | https://freesound.org/people/craigsmith/sounds/438391/ | CC0 1.0 |
+| 관중 웅성임 — Crowd Watching Sporting Event · craigsmith | `assets/sfx/crowd_loop.mp3` | https://freesound.org/people/craigsmith/sounds/486207/ | CC0 1.0 |
+
+CC0 라 출처 표시 의무는 없지만 고마움으로 적어 둡니다. `assets/thumb_*.jpg` 는 이 게임 화면을 찍은 것입니다. 자료 파일이 하나도 안 받아져도 테니스는 돕니다(선수 → 직접 만든 3D · 하늘 → 그린 하늘 · 소리 → 합성 소리).
 
 ## 새 게임을 더할 때
 
@@ -56,7 +85,7 @@
 
 ## 시험(개발용)
 
-`_dev/` 안의 도구로 돌립니다. 움직임 판정은 `node _dev/t_sense.mjs`(가짜 센서 · 브라우저 없이), 화면 시험은 파이썬 + 플레이라이트 + 헤드리스 크롬입니다. 한꺼번에 돌리기는 `zsh _dev/run_all.sh <파이썬> <cannon-es.js 경로>`.
+`_dev/` 안의 도구로 돌립니다. 움직임 판정은 `node _dev/t_sense.mjs`(가짜 센서 · 브라우저 없이 · 테니스 기술 판정 포함), 화면 시험은 파이썬 + 플레이라이트 + 헤드리스 크롬입니다. 한꺼번에 돌리기는 `zsh _dev/run_all.sh <파이썬> <cannon-es.js 경로>`. 테니스 2판 조작(기울여 이동 · 코스 · 기술 넷 · 세기 · 둘이 겨루기 · 폰 화면)은 `_dev/t_ten4.py`.
 
 주소 끝에 `?mglocal` 을 붙이면 인터넷 없이 같은 브라우저의 두 탭끼리 이어집니다(연습 · 시험용).
 

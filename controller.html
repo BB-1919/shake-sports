@@ -80,6 +80,14 @@ h1{margin:0;font-size:clamp(30px,9vw,44px);font-weight:400;line-height:1.15;text
 #free{flex:1;min-height:0;width:100%;border-radius:36px;border:4px dashed rgba(255,255,255,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:clamp(26px,7.5vw,34px);position:relative;overflow:hidden}
 #free span{font-size:88px;line-height:1}
 #free .meter{position:absolute;left:0;bottom:0;height:16px;width:0;background:linear-gradient(90deg,#27c46b,#ffb020,#ff4d5e);transition:width .06s linear}
+/* 테니스: 기울기 점(가운데 = 가만히 · 기울인 쪽으로 점이 가면 선수도 그쪽으로 뛴다) */
+#free .tilt{position:absolute;right:14px;top:14px;width:84px;height:84px;border-radius:50%;border:3px solid rgba(255,255,255,.5);background:rgba(0,0,0,.12)}
+#free .tilt::before,#free .tilt::after{content:'';position:absolute;background:rgba(255,255,255,.35)}
+#free .tilt::before{left:50%;top:8px;bottom:8px;width:2px;transform:translateX(-50%)}#free .tilt::after{top:50%;left:8px;right:8px;height:2px;transform:translateY(-50%)}
+#free .tilt i{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:#ffe14a;box-shadow:0 0 10px rgba(255,225,74,.8);transition:transform .06s linear}
+/* 맞는 순간 판정(작게) */
+#judge{flex:none;min-height:1.4em;font-size:clamp(24px,7vw,32px);font-weight:700;text-align:center;letter-spacing:.02em;transition:opacity .25s}
+#judge.good{color:#7dff8a}#judge.info{color:#ffd27a}#judge.bad{color:#ff8a96}#judge.off{opacity:0}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:8}
 #flash.on{animation:flash .28s ease-out}
 @keyframes flash{0%{opacity:.75}100%{opacity:0}}
@@ -141,6 +149,7 @@ h1{margin:0;font-size:clamp(30px,9vw,44px);font-weight:400;line-height:1.15;text
   <section class="scr" id="s-play">
     <div id="turn">패드에서 게임을 골라요</div>
     <div id="hint"></div>
+    <div id="judge" class="off"></div>
     <div id="btns"></div>
   </section>
 </div>
@@ -348,7 +357,7 @@ function renderPlay() {
   }
   if (!list.length) {                       // 단추 없는 게임: 그냥 휘두른다
     const f = document.createElement('div'); f.id = 'free';
-    f.innerHTML = '<span>' + (ui.icon || '🏓') + '</span><div>' + (mine ? (ui.free || '폰을 휘둘러요!') : '기다려요') + '</div><div class="meter"></div>';
+    f.innerHTML = '<span>' + (ui.icon || '🏓') + '</span><div>' + (mine ? (ui.free || '폰을 휘둘러요!') : '기다려요') + '</div><div class="meter"></div>' + (ui.tiltPad && S.motionOk ? '<div class="tilt"><i></i></div>' : '');
     box.appendChild(f);
     return;
   }
@@ -390,6 +399,8 @@ function meterLoop() {
   else if (S.down) { const x = ((performance.now() - S.barT0) / 1100) % 2; S.barPower = x < 1 ? x : 2 - x; w = S.barPower; }
   const m = S.down && S.down.el ? S.down.el.querySelector('.meter') : document.querySelector('#free .meter');
   if (m) m.style.width = (w * 100).toFixed(0) + '%';
+  const td = document.querySelector('#free .tilt i');                 // 기울기 점: 24° 면 끝까지
+  if (td) { const T = sense.tilt || { lr: 0, fb: 0 }, k = v => Math.max(-1, Math.min(1, v / 24)) * 30; td.style.transform = 'translate(' + k(T.lr).toFixed(1) + 'px,' + k(T.fb).toFixed(1) + 'px)'; }
   const now = performance.now();
   if (now - (meterLoop.t || 0) > 500) {
     meterLoop.t = now;
@@ -452,7 +463,13 @@ phone.on('turn', m => {
   S.turn = m; paintPlayer();
   if (S.screen === 'play') { renderPlay(); if (m.p != null && m.mine && !was) { buzz([40, 60, 40]); Snd.tick(988); } }
 });
-phone.on('say', m => { toast(m.text, m.kind, m.ms); if (m.vib) buzz(m.vib); });
+let judgeTimer = 0;
+phone.on('say', m => {
+  if (m.small) {             // 맞는 순간 판정 같은 짧은 말: 화면을 가리지 않게 안내 아래 한 줄로
+    const j = $('#judge'); j.textContent = m.text; j.className = m.kind || ''; clearTimeout(judgeTimer); judgeTimer = setTimeout(() => { j.className = 'off'; }, m.ms || 1200);
+  } else toast(m.text, m.kind, m.ms);
+  if (m.vib) buzz(m.vib);
+});
 
 /* ───────── 화면이 움직이지 않게 ───────── */
 ['touchmove', 'gesturestart', 'contextmenu', 'dblclick'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
