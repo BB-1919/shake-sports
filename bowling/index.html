@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="흔들 볼링">
+<meta name="theme-color" content="#10163a">
+<meta name="description" content="폰을 손에 쥐고 흔들어 던지는 볼링 — 흔들흔들 스포츠">
+<title>흔들 볼링</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Black+Han+Sans&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8E%B3%3C/text%3E%3C/svg%3E">
+<style>
+:root{--ink:#16233a;--navy:#0d1440;--glass:rgba(13,20,64,.82);--yel:#ffe14a;--pc:#ff3b4e;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#10163a;color:#fff;font-family:"Jua",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none;-webkit-text-size-adjust:100%;word-break:keep-all}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+[hidden]{display:none!important}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#load{position:fixed;inset:0;z-index:90;background:#10163a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:clamp(24px,3vw,36px)}
+#load span{font-size:80px;animation:bob 1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-14px) rotate(12deg)}}
+
+/* ── 놀이 화면 글자판(HUD) ── */
+#hud{position:fixed;inset:0;z-index:20;pointer-events:none;font-size:clamp(11px,1.36vw,17px)}
+#hud>*{position:absolute}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:1em;box-shadow:0 .3em 0 rgba(0,0,0,.28),inset 0 0 0 .12em rgba(255,255,255,.14)}
+/* TV 중계 같은 점수판 */
+#score{left:50%;top:calc(.7em + var(--sat));transform:translateX(-50%);display:flex;align-items:stretch;gap:.35em;padding:.4em;border-radius:1.1em;transition:opacity .3s}
+#sc-name{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:4.6em;border-radius:.8em;background:var(--pc);padding:0 .6em;transition:background .3s}
+#sc-name b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:2em;line-height:1;text-shadow:0 .08em 0 rgba(0,0,0,.25)}
+#sc-name small{font-size:.9em;opacity:.95;line-height:1.1;margin-top:.15em;white-space:nowrap}
+#sc-frames{display:flex;gap:.25em}
+.fr{width:3.55em;border-radius:.6em;background:rgba(255,255,255,.1);display:flex;flex-direction:column;align-items:stretch;overflow:hidden;position:relative}
+.fr.last{width:5em}
+.fr.wide{width:7em}.fr.wide.last{width:9em}
+.fr em{font-style:normal;font-size:.72em;text-align:center;background:rgba(255,255,255,.14);line-height:1.5;color:#cfd8ff}
+.fr .mk{display:flex;justify-content:flex-end;gap:.12em;padding:.14em .14em 0}
+.fr .mk i{font-style:normal;width:1.45em;height:1.45em;border-radius:.3em;background:rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-family:"Black Han Sans",sans-serif;font-size:1em}
+.fr .mk i.x{background:var(--yel);color:#3a2400}.fr .mk i.s{background:#36b8ff;color:#042a55}
+.fr .mk i.new{animation:mkpop .5s cubic-bezier(.2,1.8,.4,1)}
+@keyframes mkpop{0%{transform:scale(2.6)}100%{transform:scale(1)}}
+.fr>b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:1.45em;text-align:center;line-height:1.25;min-height:1.25em}
+.fr.on{background:rgba(255,225,74,.26);box-shadow:inset 0 0 0 .14em var(--yel)}
+.fr.on em{background:var(--yel);color:#3a2400}
+#sc-total{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:5em;border-radius:.8em;background:#fff;color:var(--ink);padding:0 .5em}
+#sc-total small{font-size:.8em;line-height:1}
+#sc-total b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:2.3em;line-height:1}
+/* 순위(여러 명) */
+#rank{right:calc(.8em + var(--sar));top:calc(5.4em + var(--sat));display:flex;flex-direction:column;gap:.3em;align-items:flex-end}
+#rank div{display:flex;align-items:center;gap:.45em;padding:.25em .7em .25em .3em;border-radius:999px;background:var(--glass);font-size:1.15em;box-shadow:0 .2em 0 rgba(0,0,0,.25)}
+#rank div i{font-style:normal;border-radius:999px;padding:.05em .55em;color:#fff}
+#rank div b{font-family:"Black Han Sans",sans-serif;font-weight:400;min-width:1.6em;text-align:right}
+#rank div.on{background:#fff;color:var(--ink)}
+/* 남은 핀 */
+#pinmap{left:calc(.8em + var(--sal));top:calc(.7em + var(--sat));padding:.55em .7em .5em;display:flex;flex-direction:column;align-items:center;gap:.22em}
+#pinmap div{display:flex;gap:.3em}
+#pinmap i{width:.95em;height:.95em;border-radius:50%;background:#fff;box-shadow:0 0 .4em rgba(255,255,255,.7);transition:all .25s}
+#pinmap i.d{background:rgba(255,255,255,.16);box-shadow:none;transform:scale(.7)}
+#pinmap small{font-size:.85em;margin-top:.1em;opacity:.9}
+/* 도구 단추 */
+#tools{right:calc(.8em + var(--sar));top:calc(.7em + var(--sat));display:flex;gap:.4em;pointer-events:auto}
+#tools button{width:2.9em;height:2.9em;min-width:44px;min-height:44px;border-radius:.9em;background:var(--glass);font-size:1.15em;box-shadow:0 .2em 0 rgba(0,0,0,.28)}
+#tools button{display:flex;align-items:center;justify-content:center;color:#fff;padding:0}
+#tools button svg{width:58%;height:58%}
+#tools button.off{color:rgba(255,255,255,.4)}
+#tools button.off .w{display:none}
+#tools button.off::after{content:'';position:absolute;width:62%;height:.16em;background:#ff5a6b;border-radius:1em;transform:rotate(-38deg)}
+#tools button{position:relative}
+/* 차례 알림 */
+#banner{left:calc(1em + var(--sal));bottom:calc(1.1em + var(--sab));display:flex;align-items:center;gap:.6em;padding:.45em 1.1em .45em .45em;border-radius:999px;background:#fff;color:var(--ink);font-size:1.5em;box-shadow:0 .25em 0 rgba(0,0,0,.25);transform:translateX(-120%);transition:transform .45s cubic-bezier(.2,1.2,.3,1)}
+#banner.on{transform:none}
+#banner i{font-style:normal;font-family:"Black Han Sans",sans-serif;background:var(--pc);color:#fff;border-radius:999px;padding:.12em .7em;font-size:1.15em}
+/* 지금 할 일 */
+#prompt{left:50%;bottom:calc(1.2em + var(--sab));transform:translateX(-50%);padding:.5em 1.2em;border-radius:999px;font-size:1.45em;white-space:nowrap;transition:opacity .3s;text-align:center}
+#prompt.hide{opacity:0}
+#phones{right:calc(.8em + var(--sar));bottom:calc(1.1em + var(--sab));display:flex;gap:.3em;font-size:1.05em}
+#phones span{background:var(--glass);border-radius:999px;padding:.3em .8em;box-shadow:0 .2em 0 rgba(0,0,0,.25);white-space:nowrap}
+#phones span i{font-style:normal;border-radius:999px;padding:.05em .5em;margin-right:.35em}
+#phones span.lost{opacity:.5}
+
+/* ── 시작 · 멈춤 · 끝 화면 ── */
+.over{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:calc(12px + var(--sat)) 16px calc(12px + var(--sab));background:radial-gradient(ellipse at center,rgba(13,20,64,.25),rgba(13,20,64,.72))}
+.card{width:min(1010px,100%);max-height:100%;overflow:auto;background:rgba(255,255,255,.95);color:var(--ink);border-radius:32px;padding:clamp(14px,2.2vw,26px);box-shadow:0 12px 0 rgba(0,0,0,.25);-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.card h1{margin:0 0 .15em;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:clamp(34px,5vw,58px);line-height:1.05;text-align:center;color:#ff3b6e;text-shadow:0 4px 0 rgba(22,35,58,.12)}
+.card .lead{margin:0 0 .7em;text-align:center;font-size:clamp(17px,2vw,24px);color:#4a5a70}
+.cols{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(12px,2vw,24px);align-items:start}
+.box{background:#eef3fb;border-radius:22px;padding:clamp(10px,1.4vw,16px)}
+.box h2{margin:0 0 .45em;font-weight:400;font-size:clamp(18px,2vw,24px)}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{flex:1;min-height:58px;border-radius:18px;background:#fff;font-size:clamp(20px,2.3vw,28px);box-shadow:0 5px 0 rgba(22,35,58,.16);padding:6px 12px;white-space:nowrap}
+.seg button.sel{background:var(--yel);box-shadow:0 5px 0 #c99a00}
+.seg button small{display:block;font-size:.62em;color:#4a5a70;line-height:1.1}
+#plist{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#plist div{display:flex;align-items:center;gap:8px;background:#fff;border-radius:16px;padding:6px 8px;font-size:clamp(18px,1.9vw,23px)}
+#plist div i{font-style:normal;font-family:"Black Han Sans",sans-serif;color:#fff;border-radius:999px;padding:2px 12px}
+#plist button{margin-left:auto;min-height:44px;border-radius:14px;background:#e3e9f3;padding:4px 12px;font-size:.85em;color:#4a5a70}
+#plist button.sel{background:#27c46b;color:#fff}
+.acts{display:flex;gap:12px;margin-top:clamp(10px,1.6vw,18px);align-items:stretch}
+.go{flex:1;min-height:78px;border-radius:26px;background:#27c46b;color:#fff;font-size:clamp(30px,3.6vw,44px);box-shadow:0 8px 0 #158a45;font-family:"Black Han Sans",sans-serif}
+.go:active,.btn2:active,.seg button:active{transform:translateY(4px)}
+.btn2{min-height:64px;border-radius:22px;background:#e3e9f3;color:var(--ink);font-size:clamp(18px,2vw,24px);padding:8px 20px;box-shadow:0 6px 0 rgba(22,35,58,.16);text-decoration:none;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.how{display:flex;gap:8px;margin-top:10px;font-size:clamp(15px,1.6vw,19px);color:#3a4a60}
+.how div{flex:1;background:#fff;border-radius:16px;padding:8px 6px;text-align:center;line-height:1.3}
+.how div b{display:block;font-size:1.9em;font-weight:400;line-height:1.1}
+#ranks{display:flex;flex-direction:column;gap:10px;margin:8px 0}
+#ranks div{display:flex;align-items:center;gap:12px;background:#eef3fb;border-radius:20px;padding:10px 16px;font-size:clamp(22px,2.6vw,32px)}
+#ranks div.first{background:#fff3b8;box-shadow:0 5px 0 #e6c94a}
+#ranks div span{font-size:1.4em;width:1.4em;text-align:center}
+#ranks div i{font-style:normal;font-family:"Black Han Sans",sans-serif;color:#fff;border-radius:999px;padding:2px 16px}
+#ranks div b{margin-left:auto;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:1.5em}
+#ranks div small{font-size:.6em;color:#4a5a70}
+#fullboard{background:#0d1440;border-radius:20px;padding:8px;display:flex;flex-direction:column;gap:6px;color:#fff;font-size:clamp(9px,1.18vw,13px);margin-bottom:4px;overflow-x:auto}
+#fullboard .row{display:flex;gap:.3em;align-items:stretch;justify-content:center}
+#fullboard .who{min-width:3.6em;border-radius:.7em;display:flex;align-items:center;justify-content:center;font-family:"Black Han Sans",sans-serif;font-size:1.5em}
+#fullboard .sum{min-width:3.6em;border-radius:.7em;background:#fff;color:var(--ink);display:flex;align-items:center;justify-content:center;font-family:"Black Han Sans",sans-serif;font-size:1.9em}
+#end .card{width:min(820px,100%)}
+#pause .card{width:min(520px,100%);display:flex;flex-direction:column;gap:12px}
+@media (max-width:760px){.cols{grid-template-columns:1fr}.fr{width:3em}}
+@media (max-height:620px){.how{display:none}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="load"><span>🎳</span>볼링장 문 여는 중…</div>
+
+<div id="hud" hidden>
+  <div id="pinmap" class="glass"></div>
+  <div id="score" class="glass"><div id="sc-name"><b>1P</b><small></small></div><div id="sc-frames"></div><div id="sc-total"><small>합계</small><b>0</b></div></div>
+  <div id="tools">
+    <button id="t-snd" type="button" aria-label="소리"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <button id="t-mus" type="button" aria-label="음악"><svg viewBox="0 0 24 24"><path d="M9 17.5V6l10-2v11.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.8" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.8" fill="currentColor"/></svg></button>
+    <button id="t-full" type="button" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button id="t-menu" type="button" aria-label="멈춤"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+  </div>
+  <div id="rank"></div>
+  <div id="banner"><i>1P</i><span></span></div>
+  <div id="prompt" class="glass hide"></div>
+  <div id="phones"></div>
+</div>
+
+<div id="menu" class="over" hidden>
+  <div class="card">
+    <h1>🎳 흔들 볼링</h1>
+    <p class="lead">폰을 손에 쥐고 팔을 흔들어 던져요!</p>
+    <div class="cols">
+      <div>
+        <div class="box">
+          <h2>몇 명이 할까요?</h2>
+          <div class="seg" id="m-n"><button type="button" data-v="1">1명</button><button type="button" data-v="2">2명</button><button type="button" data-v="3">3명</button><button type="button" data-v="4">4명</button></div>
+          <div id="plist"></div>
+        </div>
+        <div class="box" style="margin-top:10px">
+          <h2>얼마나 할까요?</h2>
+          <div class="seg" id="m-f"><button type="button" data-v="3">빠른 판<small>3프레임 · 5분쯤</small></button><button type="button" data-v="10">정식<small>10프레임</small></button></div>
+        </div>
+      </div>
+      <div>
+        <div class="box"><div id="link"></div></div>
+        <div class="how"><div><b>↔️</b>기울여서<br>자리 잡기</div><div><b>👇</b>단추 꾹<br>누르기</div><div><b>💪</b>흔들며<br>손 떼기</div></div>
+      </div>
+    </div>
+    <div class="acts"><a class="btn2" href="../index.html">← 게임 고르기</a><button class="go" id="m-go" type="button">시작!</button></div>
+  </div>
+</div>
+
+<div id="pause" class="over" hidden>
+  <div class="card">
+    <h1>잠깐 멈춤</h1>
+    <button class="go" id="p-resume" type="button">계속하기</button>
+    <button class="btn2" id="p-restart" type="button">처음부터 다시</button>
+    <a class="btn2" href="../index.html">게임 고르기</a>
+  </div>
+</div>
+
+<div id="end" class="over" hidden>
+  <div class="card">
+    <h1 id="end-title">끝!</h1>
+    <p class="lead" id="end-lead"></p>
+    <div id="ranks"></div>
+    <div id="fullboard"></div>
+    <div class="acts"><a class="btn2" href="../index.html">게임 고르기</a><button class="go" id="e-again" type="button">한 판 더!</button></div>
+  </div>
+</div>
+
+<script type="module">
+import { THREE, Stage } from '../shared/stage.js';
+import { Sound, Confetti, bigText, clearBig, toast, Governor, keepAwake, toggleFullscreen, store, loadFonts } from '../shared/fx.js';
+import { RemoteHost, PLAYER_COLORS } from '../remote.js';
+import * as CANNON from 'https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.min.js';
+import { createLane, DIM, SPOTS, Match } from './lane.js';
+import { buildAlley, BALL_COLORS } from './alley.js';
+
+const $ = s => document.querySelector(s);
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const span = (t, a, b) => ease((t - a) / (b - a));
+const bits = m => { let n = 0; for (let i = 0; i < 10; i++) n += m >> i & 1; return n; };
+const QS = new URLSearchParams(location.search);
+const L = DIM.L, AIM_MAX = 0.42;
+
+/* ───────────── 준비 ───────────── */
+await loadFonts('스트라이크 스페어 거터 더블 터키 더 세게 아깝다 준비 볼링 시작 번 레인 프레임 파워 볼 휘어라 굴러간다 개 점 승리 첫 두 세 번째 공');      // 전광판 · 현수막에 쓸 글자의 글꼴을 미리 받는다
+let stage;
+try { stage = new Stage($('#gl'), { quality: clamp(+(QS.get('q') || 0), 0, 3), bloom: 0.42, threshold: 1.15, saturation: 1.15, exposure: 0.98 }); }
+catch (e) { $('#load').innerHTML = '<span>😢</span>이 기기에서는 3D 화면을 열 수 없어요'; throw e; }
+const A = buildAlley(stage);
+const camera = A.camera;
+const lane = createLane(CANNON);
+const sound = new Sound();
+sound.on = store.get('snd', true); sound.musicOn = store.get('mus', true);
+const confetti = new Confetti();
+const remote = new RemoteHost({ game: 'bowling', maxPlayers: 4 });
+const gov = new Governor((lv, fps) => { applyQuality(lv); toast('화면을 조금 가볍게 바꿨어요'); });
+gov.level = stage.q;
+function applyQuality(lv) { stage.setQuality(lv); A.setMirror(stage.Q.mirror > 0); confetti.max = stage.Q.fx > 0.5 ? 260 : 110; fit(true); }
+
+const UI_AIM = { title: '볼링', hint: '폰을 기울여 자리를 잡고\n단추를 꾹 누른 채 팔을 흔들어요', wait: '다른 친구가 던지는 중이에요', buttons: [{ id: 'throw', label: '꾹 누르고 던지기', sub: '팔을 앞으로 흔들며 손을 떼요', hold: true }], detect: [], stream: true };
+const UI_ROLL = { title: '볼링', hint: '데굴데굴~ 굴러가요!', wait: '다른 친구가 던지는 중이에요', buttons: [{ id: 'throw', label: '굴러가는 중…', disabled: true }], detect: [], stream: false };
+const UI_MENU = { title: '볼링', hint: '패드에서 «시작!»을 눌러요', buttons: [], icon: '🎳', free: '곧 시작해요', detect: [], stream: false };
+
+/* ───────────── 놀이 상태 ───────────── */
+const SET = { n: store.get('bowl.n', 1), frames: store.get('bowl.f', 3), bumper: store.get('bowl.b', [false, false, false, false]) };
+const G = {
+  state: 'menu',         // menu | intro | aim | hold | roll | impact | result | sweep | end
+  match: null, players: [], aimX: 0, tilt: 0, rawAt: 0, holdAng: 0, swing: 0, t: 0, st: 0, fast: 1, paused: false,
+  timeScale: 1, slowLeft: 0, standingBefore: 1023, res: null, sweep: null, launchBlend: 0, holdPos: new THREE.Vector3(), gutter: false, lastTap: 0, crashed: false, shots: 0,
+};
+const cam = { pos: new THREE.Vector3(2.4, 2.6, 5.4), look: new THREE.Vector3(0, 0.9, -L), tp: new THREE.Vector3(), tl: new THREE.Vector3(), k: 3, shake: 0, fov: 42, tfov: 42 };
+function camTo(px, py, pz, lx, ly, lz, k = 3.5, cut = false) { cam.tp.set(px, py, pz); cam.tl.set(lx, ly, lz); cam.k = k; if (cut) { cam.pos.copy(cam.tp); cam.look.copy(cam.tl); } }
+function setState(s) { G.state = s; G.st = 0; document.body.dataset.state = s; }
+
+/* ───────────── 글자판 ───────────── */
+function buildPinmap() {
+  const rows = [[6, 7, 8, 9], [3, 4, 5], [1, 2], [0]];
+  $('#pinmap').innerHTML = rows.map(r => '<div>' + r.map(i => '<i data-i="' + i + '"></i>').join('') + '</div>').join('') + '<small>남은 핀</small>';
+}
+function paintPins(mask) { document.querySelectorAll('#pinmap i').forEach(el => el.classList.toggle('d', !(mask >> +el.dataset.i & 1))); }
+function renderScore(pop) {
+  const m = G.match; if (!m) return;
+  const p = G.viewP == null ? (m.over ? G.lastPlayer : m.cur) : G.viewP, pl = G.players[p], card = m.card(p), nF = m.nFrames, wide = nF <= 3;      // 결과를 보여 주는 동안은 방금 던진 사람의 점수판
+  document.documentElement.style.setProperty('--pc', pl.css);
+  $('#sc-name b').textContent = pl.name; $('#sc-name small').textContent = pl.bumper ? '범퍼 켬' : '';
+  $('#sc-frames').innerHTML = framesHtml(card, nF, wide, pop ? pop.frame : (!m.over && p === m.cur ? m.frame : -1), pop);
+  $('#sc-total b').textContent = card.soFar;
+  const tot = m.soFar();
+  $('#rank').innerHTML = G.players.length > 1 ? G.players.map((q, i) => '<div class="' + (i === p ? 'on' : '') + '"><i style="background:' + q.css + '">' + q.name + '</i><b>' + tot[i] + '</b></div>').join('') : '';
+}
+function framesHtml(card, nF, wide, onFrame, pop) {
+  return card.frames.map((f, i) => {
+    const last = i === nF - 1, cells = last ? 3 : 2, marks = f.marks.slice();
+    if (!last && marks[0] === 'X') marks.unshift('');
+    let mk = '';
+    for (let c = 0; c < cells; c++) { const v = marks[c] == null ? '' : marks[c]; mk += '<i class="' + (v === 'X' ? 'x' : v === '/' ? 's' : '') + (pop && i === pop.frame && c === pop.cell ? ' new' : '') + '">' + v + '</i>'; }
+    return '<div class="fr' + (i === onFrame ? ' on' : '') + (last ? ' last' : '') + (wide ? ' wide' : '') + '"><em>' + (i + 1) + '</em><div class="mk">' + mk + '</div><b>' + (f.total == null ? '' : f.total) + '</b></div>';
+  }).join('');
+}
+function banner(text, ms = 2600) { const b = $('#banner'); b.querySelector('i').textContent = G.players[G.match.cur].name; b.querySelector('span').textContent = text; b.classList.add('on'); clearTimeout(banner.t); banner.t = setTimeout(() => b.classList.remove('on'), ms); }
+function prompt(text) { const p = $('#prompt'); if (!text) { p.classList.add('hide'); return; } p.textContent = text; p.classList.remove('hide'); }
+function paintPhones() {
+  const list = remote.players;
+  $('#phones').innerHTML = list.length ? list.map(p => '<span class="' + (p.lost ? 'lost' : '') + '"><i style="background:' + PLAYER_COLORS[(p.player - 1) % 4] + '">' + p.player + 'P</i>📱 ' + (p.lost ? '끊김' : (p.rtt == null ? '이어짐' : p.rtt + 'ms')) + '</span>').join('') : '<span>📱 방 번호 ' + (remote.code || '····') + '</span>';
+}
+function aimPrompt() {
+  const who = G.match.cur + 1;
+  if (remote.phoneCount) prompt(remote.hasPhone(who) || remote.phoneCount ? '📱 기울여 자리 잡기 → 단추 꾹 → 팔을 흔들며 놓기' : '');
+  else prompt('👆 공을 잡고 위로 쓱 밀어요');
+}
+
+/* ───────────── 시작 화면 ───────────── */
+function paintMenu() {
+  document.querySelectorAll('#m-n button').forEach(b => b.classList.toggle('sel', +b.dataset.v === SET.n));
+  document.querySelectorAll('#m-f button').forEach(b => b.classList.toggle('sel', +b.dataset.v === SET.frames));
+  $('#plist').innerHTML = Array.from({ length: SET.n }, (_, i) => '<div><i style="background:' + PLAYER_COLORS[i] + '">' + (i + 1) + 'P</i><button type="button" data-i="' + i + '" class="' + (SET.bumper[i] ? 'sel' : '') + '">' + (SET.bumper[i] ? '범퍼 켬' : '범퍼 끔') + '</button></div>').join('');
+  document.querySelectorAll('#plist button').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.i; SET.bumper[i] = !SET.bumper[i]; store.set('bowl.b', SET.bumper); sound.unlock(); sound.tick(); paintMenu(); }));
+}
+document.querySelectorAll('#m-n button').forEach(b => b.addEventListener('click', () => { SET.n = +b.dataset.v; store.set('bowl.n', SET.n); sound.unlock(); sound.tick(); paintMenu(); }));
+document.querySelectorAll('#m-f button').forEach(b => b.addEventListener('click', () => { SET.frames = +b.dataset.v; store.set('bowl.f', SET.frames); sound.unlock(); sound.tick(); paintMenu(); }));
+$('#m-go').addEventListener('click', () => { sound.unlock(); startGame(); });
+$('#e-again').addEventListener('click', () => { sound.unlock(); $('#end').hidden = true; showMenu(); });
+$('#t-snd').addEventListener('click', () => { sound.unlock(); sound.setOn(!sound.on); store.set('snd', sound.on); paintTools(); });
+$('#t-mus').addEventListener('click', () => { sound.unlock(); sound.setMusic(!sound.musicOn); store.set('mus', sound.musicOn); paintTools(); });
+$('#t-full').addEventListener('click', () => toggleFullscreen());
+$('#t-menu').addEventListener('click', () => { if (G.state === 'menu' || G.state === 'end') return; G.paused = true; $('#pause').hidden = false; sound.rollStop(); });
+$('#p-resume').addEventListener('click', () => { G.paused = false; $('#pause').hidden = true; if (G.state === 'roll') sound.rollStart(); });
+$('#p-restart').addEventListener('click', () => { G.paused = false; $('#pause').hidden = true; showMenu(); });
+function paintTools() { $('#t-snd').classList.toggle('off', !sound.on); $('#t-mus').classList.toggle('off', !sound.musicOn); }
+
+function showMenu() {
+  setState('menu'); G.match = null; clearBig(); confetti.clear();
+  $('#hud').hidden = true; $('#end').hidden = true; $('#menu').hidden = false;
+  lane.removeBall(); lane.rack(); G.sweep = null; A.sweepBar.visible = false; A.table.visible = false; A.ball.visible = true; A.guide.visible = false; A.bumpers.visible = false;
+  A.board.set('준비!', '#ffe14a');
+  remote.setTurn(null); remote.setUI(UI_MENU);
+  sound.rollStop();
+  paintMenu();
+}
+function startGame(opts = {}) {
+  const n = opts.players || SET.n, frames = opts.frames || SET.frames, bump = opts.bumpers || SET.bumper;
+  G.players = Array.from({ length: n }, (_, i) => ({ name: (i + 1) + 'P', css: PLAYER_COLORS[i], bumper: !!bump[i] }));
+  G.match = new Match(n, frames); G.standing = 1023; G.shots = 0; G.lastPlayer = 0; G.viewP = null;
+  $('#menu').hidden = true; $('#end').hidden = true; $('#hud').hidden = false;
+  keepAwake();
+  if (sound.ok) { sound.ambience(true); sound.bgm(true); sound.jingle('start'); }
+  lane.rack(); syncPins(true);
+  paintTools(); paintPhones();
+  setState('intro');
+  camTo(0, 1.45, 3.3, 0, 0.3, -L * 0.6, 1.7);
+  bigText('볼링 시작!', { style: 'pink', size: 'mid', ms: 1500, sub: frames === 3 ? '빠른 판 · 3프레임' : '정식 · 10프레임' });
+  A.cheer(0.6);
+  renderScore(); paintPins(1023);
+}
+
+/* ───────────── 차례 ───────────── */
+function beginTurn() {
+  const m = G.match, p = m.cur, pl = G.players[p];
+  setState('aim');
+  if (m.ball === 0 || G.freshNext) { G.standing = 1023; }
+  G.freshNext = false; G.gutter = false; G.crashed = false; G.timeScale = 1; G.slowLeft = 0;
+  if (m.ball === 0) G.aimX = 0;
+  A.setBallColor(p); A.ball.visible = true; A.trail.reset(); A.guide.visible = true; A.bumpers.visible = pl.bumper;
+  lane.removeBall(); lane.bumper = pl.bumper;
+  A.board.set(pl.name, pl.css, (m.frame + 1) + '프레임');
+  G.viewP = null;
+  remote.setTurn(p + 1, pl.name); remote.setUI(UI_AIM);
+  renderScore(); paintPins(G.standing);
+  banner((m.frame + 1) + '프레임 · ' + ['첫', '두', '세'][m.ball] + ' 번째 공');
+  if (m.ball === 0 && (G.players.length > 1 || m.frame === 0)) sound.jingle('turn');
+  aimPrompt();
+}
+function onPress(e) {
+  if (G.state !== 'aim' || G.paused) return;
+  setState('hold'); G.holdAng = 0; G.swing = 0; G.holdSrc = e.src; G.holdBy = e.phone;
+  if (e.src === 'touch') G.aimX = clamp(e.x * 0.62, -AIM_MAX, AIM_MAX);
+  sound.tick();
+  prompt(e.src === 'touch' ? '위로 쓱! 빠르게 밀수록 세게 가요' : '뒤로~ 앞으로! 앞에서 손을 떼요');
+}
+function onRelease(e) {
+  if (G.state !== 'hold' || G.paused) return;
+  if (e.weak || !(e.power > 0)) {
+    setState('aim'); G.shots++;
+    bigText('더 세게!', { style: 'red', size: 'mid', ms: 1100, rays: false, sub: e.src === 'touch' ? '빠르게 쓱 밀어요' : '팔을 크게 흔들어요' });
+    sound.bad(); remote.say(G.match.cur + 1, '더 세게!', { kind: 'bad', vib: [30, 40, 30] });
+    aimPrompt();
+    return;
+  }
+  const hook = Math.abs(e.twist || 0) < 45 ? 0 : clamp((e.twist - Math.sign(e.twist) * 45) / 260, -1, 1);
+  const angle = e.src === 'touch' ? clamp((e.angle || 0), -14, 14) * Math.PI / 180 * 0.45 : 0;
+  throwBall(clamp(e.power, 0.05, 1), hook, angle);
+}
+function throwBall(power, hook = 0, angle = 0, x = null, speedExact = null) {
+  const speed = speedExact || lerp(DIM.minSpeed, DIM.maxSpeed, Math.pow(power, 0.85));
+  G.aimX = Math.round((x == null ? G.aimX : x) / 0.015) * 0.015;          // 1.5cm 칸에 맞춘다(같은 던지기는 같은 결과)
+  G.holdPos.copy(A.ball.position); G.launchBlend = 1;
+  G.standingBefore = G.standing; G.power = power; G.hook = hook; G.gutter = false; G.crashed = false; G.shots++;
+  lane.bumper = G.players[G.match.cur].bumper;
+  lane.launch({ x: G.aimX, speed, hook, angle });
+  setState('roll'); A.guide.visible = false; A.trail.reset();
+  sound.whoosh(power); sound.rollStart();
+  remote.setUI(UI_ROLL); prompt('');
+  A.board.set(power > 0.8 ? '파워 볼!' : hook ? '휘어라~' : '굴러간다!', G.players[G.match.cur].css);
+  if (power > 0.8) { A.sparks.emit(A.ball.position, 16, { speed: 2.5, color: A.ballColor, life: 0.5, up: 0.4 }); }
+}
+remote.on('press', onPress);
+remote.on('release', onRelease);
+remote.on('aim', e => { if (G.state === 'hold' && e.src === 'touch') G.touchX = clamp(e.x * 0.62, -AIM_MAX, AIM_MAX); });
+remote.on('raw', e => { G.tilt = e.tl ? e.tl[0] : 0; G.tiltFb = e.tl ? e.tl[1] : 0; G.holdAng = e.ang || 0; G.swing = e.gm || 0; G.rawAt = performance.now(); });
+remote.on('players', () => { paintPhones(); if (G.state === 'aim') aimPrompt(); });
+remote.on('state', paintPhones);
+remote.on('ping', () => { const n = performance.now(); if (n - (paintPhones.t || 0) > 1500) { paintPhones.t = n; paintPhones(); } });
+
+/* 핀이 부딪히는 소리 · 불꽃 */
+lane.onHit = (kind, v, pos) => {
+  const now = performance.now();
+  if (kind === 'ball') {
+    if (!G.crashed) { G.crashed = true; sound.rollSet(0.5, 0, 0.6); sound.pinCrash(6 + G.power * 4, 0.5 + G.power * 0.5); cam.shake = 0.05 + G.power * 0.07; stage.flash = 0.25 + G.power * 0.3; A.sparks.emit(pos, 22, { speed: 4 + G.power * 3, color: 0xfff2b0, life: 0.6, up: 0.6 }); A.pulse = Math.max(A.pulse, 0.5); }
+    else if (now - G.lastTap > 45) { G.lastTap = now; sound.pinTap(clamp(v / 6, 0.2, 1)); A.sparks.emit(pos, 5, { speed: 2.5, color: 0xffffff, life: 0.35 }); }
+  } else if (kind === 'pin' || kind === 'wall') {
+    if (v > 1.2 && now - G.lastTap > 55) { G.lastTap = now; sound.pinTap(clamp(v / 7, 0.15, 0.9)); if (v > 2.5 && stage.Q.fx > 0.4) A.sparks.emit(pos, 4, { speed: 2, color: 0xffe9a8, life: 0.3 }); }
+  } else if (kind === 'bumper') { sound.thud(0.5); A.sparks.emit(pos, 8, { speed: 2, color: 0xffd23f, life: 0.35 }); }
+};
+lane.onGutter = () => {
+  G.gutter = true; sound.gutter(); sound.rollSet(0.35, 0, 0.3);
+  bigText('거터…', { style: 'gray', size: 'mid', ms: 1500, rays: false, sub: '괜찮아요, 다음엔 가운데로!', up: '10vh' });
+  A.board.set('거터…', '#b9c4d4');
+  setTimeout(() => sound.aww(0.5), 250);
+};
+
+/* ───────────── 결과 ───────────── */
+function evaluate() {
+  const m = G.match, before = G.standingBefore, st = lane.standingMask() & before, down = bits(before) - bits(st), p = m.cur, pl = G.players[p];
+  sound.rollStop();
+  G.lastPlayer = p;
+  const cardBefore = m.card(p), frame = m.frame, ballNo = m.ball, last = m.lastFrame;
+  const res = G.res = m.roll(down);
+  G.standing = st; G.keep = res.again && !res.fresh ? st : 0; G.freshNext = !res.again || res.fresh;
+  const cell = last ? ballNo : (res.mark === 'strike' ? 1 : ballNo);
+  G.viewP = p; renderScore({ frame, cell }); paintPins(st);
+  setState('result'); G.resHold = 1.25;
+  if (res.mark === 'strike') {
+    const big = res.streak === 2 ? '더블!' : res.streak === 3 ? '터키!' : '스트라이크!', sub = res.streak >= 4 ? res.streak + '번 연속 스트라이크!' : res.streak === 3 ? '세 번 연속 스트라이크!' : res.streak === 2 ? '두 번 연속 스트라이크!' : '한 번에 다 쓰러졌어요!';
+    bigText(big, { style: 'gold', ms: 2300, sub, up: '14vh' }); sound.jingle('strike'); sound.cheer(1, 2.6); confetti.burst('cannon', 170); setTimeout(() => confetti.burst('rain', 80), 500);
+    A.cheer(1); stage.flash = 0.7; A.board.set('스트라이크!', '#ffe14a'); G.resHold = 2.4;
+    remote.say(p + 1, '스트라이크! 🎉', { kind: 'good', vib: [60, 50, 60, 50, 120] });
+  } else if (res.mark === 'spare') {
+    bigText('스페어!', { style: 'blue', ms: 2000, sub: '남은 핀을 다 쓰러뜨렸어요!', up: '14vh' }); sound.jingle('spare'); sound.cheer(0.7, 2.0); confetti.burst('cannon', 100);
+    A.cheer(0.8); stage.flash = 0.4; A.board.set('스페어!', '#36b8ff'); G.resHold = 2.0;
+    remote.say(p + 1, '스페어! 👏', { kind: 'good', vib: [60, 50, 100] });
+  } else if (G.gutter) { G.resHold = 0.9; }
+  else if (down === 0) { bigText('아깝다!', { style: 'gray', size: 'mid', ms: 1400, rays: false, sub: '하나도 안 맞았어요', up: '22vh' }); sound.aww(0.45); A.board.set('아깝다!', '#b9c4d4'); }
+  else {
+    const left = bits(st);
+    bigText(down + '개!', { style: down >= 8 ? 'green' : 'pink', size: 'mid', ms: 1500, rays: down >= 8, sub: res.again ? '남은 핀 ' + left + '개 — 한 번 더!' : (down >= 8 ? '잘했어요!' : '좋아요!'), up: '22vh' });
+    sound.clap(down >= 7 ? 1.9 : 1.3, down >= 7 ? 0.42 : 0.26); if (down >= 7) { sound.good(); A.cheer(0.45); }
+    A.board.set(down + '개!', pl.css);
+  }
+}
+function startSweep() {
+  setState('sweep');
+  lane.rest(); sound.sweep();
+  const pins = A.pins.map((m, i) => ({ vis: m.visible, p: m.position.clone(), q: m.quaternion.clone(), keep: !!(G.keep >> i & 1) }));
+  G.sweep = { t: 0, pins, fresh: !G.keep, T: 2.5, done: false };
+  A.sweepBar.visible = true; A.table.visible = true;
+  if (!G.gutter && G.res.mark === 'open') clearBig();
+}
+const _qI = new THREE.Quaternion();
+function updateSweep(dt) {
+  const S = G.sweep; S.t += dt; const t = S.t, barZ0 = -L + 0.5, barZ1 = -L - DIM.deckBack - 0.2;
+  // 막대: 내려와서 → 뒤로 밀고 → 돌아와 올라간다
+  const by = lerp(1.35, 0.075, span(t, 0.1, 0.4)) + 1.3 * span(t, 1.9, 2.2), bz = lerp(barZ0, barZ1, span(t, 0.85, 1.5)) + (barZ0 - barZ1) * span(t, 1.55, 1.9);
+  A.sweepBar.position.set(0, by, bz);
+  // 판: 내려와서 서 있는 핀을 들어 올렸다가 다시 내려놓는다(새 판이면 새 핀 10개를 내려놓는다)
+  const lift = 0.34 * (span(t, 0.45, 0.8) - span(t, 1.8, 2.2)), drop = 0.5 * (1 - span(t, 1.75, 2.2));
+  A.table.position.y = lerp(1.6, DIM.pinH + 0.04, span(t, 0.1, 0.45)) + lift + 1.3 * span(t, 2.22, 2.5);
+  if (S.fresh && t > 1.55) A.table.position.y = DIM.pinH + 0.04 + drop + 1.3 * span(t, 2.22, 2.5);
+  for (let i = 0; i < 10; i++) {
+    const m = A.pins[i], s = S.pins[i], sx = SPOTS[i][0], sz = -L + SPOTS[i][1];
+    if (s.keep) {                                         // 그대로 둘 핀: 제자리로 바로 세워 들었다 놓는다
+      const k = span(t, 0.45, 0.75);
+      m.visible = true; m.position.set(lerp(s.p.x, sx, k), DIM.pinCom + lift, lerp(s.p.z, sz, k)); m.quaternion.copy(s.q).slerp(_qI, k);
+    } else if (S.fresh && t > 1.6) {                      // 새 핀
+      m.visible = true; m.position.set(sx, DIM.pinCom + drop, sz); m.quaternion.identity();
+    } else if (s.vis) {                                   // 치울 핀: 막대에 밀려 뒤로 떨어진다
+      const z = Math.min(s.p.z, bz - 0.09), gone = z < -L - DIM.deckBack;
+      m.position.set(s.p.x, gone ? s.p.y - (-L - DIM.deckBack - z) * 1.2 : s.p.y, z); m.quaternion.copy(s.q);
+      m.visible = t < 1.55 && m.position.y > -0.3;
+    } else m.visible = false;
+  }
+  if (t >= S.T && !S.done) {
+    S.done = true; A.sweepBar.visible = false; A.table.visible = false; G.sweep = null;
+    const mask = G.keep || 1023;
+    lane.rack(mask); syncPins(true);
+    if (G.match.over) endGame(); else beginTurn();
+  }
+}
+function endGame() {
+  setState('end');
+  const tot = G.match.totals(), order = G.players.map((p, i) => ({ p, i, s: tot[i] })).sort((a, b) => b.s - a.s), best = order[0];
+  $('#end-title').textContent = G.players.length > 1 ? '🏆 ' + best.p.name + ' 이겼다!' : '🎳 ' + best.s + '점!';
+  $('#end-lead').textContent = G.players.length > 1 ? '모두 잘했어요!' : (best.s >= G.match.nFrames * 20 ? '우와, 볼링 선수 같아요!' : best.s >= G.match.nFrames * 12 ? '정말 잘했어요!' : '좋아요, 한 판 더 해 볼까요?');
+  const medal = ['🥇', '🥈', '🥉', '🎖️'];
+  $('#ranks').innerHTML = order.map((o, k) => '<div class="' + (k === 0 ? 'first' : '') + '"><span>' + medal[k] + '</span><i style="background:' + o.p.css + '">' + o.p.name + '</i><b>' + o.s + '<small> 점</small></b></div>').join('');
+  $('#fullboard').innerHTML = order.map(o => { const card = G.match.card(o.i); return '<div class="row"><div class="who" style="background:' + o.p.css + '">' + o.p.name + '</div>' + framesHtml(card, G.match.nFrames, G.match.nFrames <= 3, -1, null) + '<div class="sum">' + card.total + '</div></div>'; }).join('');
+  $('#end').hidden = false; $('#hud').hidden = true;
+  remote.setTurn(null); remote.setUI({ title: '볼링', hint: '끝! 패드를 봐요', buttons: [], icon: '🏆', free: best.p.name + ' 최고!', detect: [], stream: false });
+  sound.jingle('win'); sound.cheer(1, 3); confetti.burst('rain', 160); setTimeout(() => confetti.burst('cannon', 120), 400); A.cheer(1);
+  A.board.set(G.players.length > 1 ? best.p.name + ' 승리!' : best.s + '점!', '#ffe14a');
+}
+
+/* ───────────── 핀 · 공 그림을 물리에 맞추기 ───────────── */
+function syncPins(force) {
+  if (G.sweep && !force) return;
+  for (let i = 0; i < 10; i++) {
+    const b = lane.pins[i], m = A.pins[i];
+    m.visible = b.active && b.position.y > -0.6;
+    if (m.visible) { if (force) { m.position.set(b.position.x, b.position.y, b.position.z); m.quaternion.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w); } else lane.pose(b, m.position, m.quaternion); }
+  }
+}
+const _bp = new THREE.Vector3(), _bq = new THREE.Quaternion();
+function syncBall(dt) {
+  const ball = A.ball;
+  if (G.state === 'aim' || G.state === 'hold' || G.state === 'intro' || G.state === 'menu') {
+    const pull = G.state === 'hold' ? ease(G.holdAng / 75) : 0, pulse = G.state === 'hold' ? clamp(G.swing / 600, 0, 1) : 0;
+    ball.position.set(G.aimX, DIM.ballR + 0.02 * pull + (G.state === 'aim' ? 0.006 * Math.sin(G.t * 3) : 0), -0.3 + 0.42 * pull);
+    ball.rotation.set(-pull * 2.2, G.t * 0.35, 0);
+    A.ring.position.set(G.aimX, 0.02, ball.position.z); A.ring.material.opacity = G.state === 'hold' ? 0.5 + 0.5 * pulse : 0; A.ring.scale.setScalar(1 + pulse * 0.9 + 0.08 * Math.sin(G.t * 14));
+    A.guide.position.x = G.aimX; A.guide.material.opacity = G.state === 'hold' ? 0.45 : 0.9;
+    A.ballGlow.material.opacity = 0;
+    return;
+  }
+  A.ring.material.opacity = 0;
+  if (lane.state === 'none') { ball.visible = false; A.ballGlow.material.opacity = 0; return; }
+  lane.pose(lane.ball, _bp, _bq);
+  if (G.launchBlend > 0) { G.launchBlend = Math.max(0, G.launchBlend - dt / 0.12); _bp.lerp(G.holdPos, G.launchBlend * G.launchBlend); }
+  ball.position.copy(_bp); ball.quaternion.copy(_bq);
+  ball.visible = _bp.y > -0.2 && _bp.z > -L - DIM.deckBack - 0.15;
+  const sp = lane.ball.velocity.length(), rolling = lane.state === 'lane' || lane.state === 'gutter';
+  if (rolling && ball.visible) { A.trail.push(_bp); }
+  A.trail.update(camera, rolling ? clamp((sp - 2.5) / 5, 0, 1) * (0.45 + 0.55 * G.power) : 0);
+  A.ballGlow.position.copy(_bp); A.ballGlow.material.opacity = rolling && G.power > 0.75 ? 0.5 : 0; A.ballGlow.scale.setScalar(0.75);
+  if (rolling && G.power > 0.75 && stage.Q.fx > 0.4 && Math.random() < 0.5) A.sparks.emit(_bp, 1, { speed: 0.8, color: A.ballColor, life: 0.4, up: 0.2, gravity: 2 });
+}
+
+/* ───────────── 한 프레임 ───────────── */
+function update(rdt) {
+  const dt = rdt * G.fast;
+  G.t += dt; G.st += dt;
+  const m = G.match;
+  // 느린 화면
+  if (G.slowLeft > 0) { G.slowLeft -= rdt * G.fast; G.timeScale = lerp(G.timeScale, 0.2, 1 - Math.exp(-rdt * 30)); }
+  else G.timeScale = Math.min(1, G.timeScale + rdt * 2.6);
+
+  switch (G.state) {
+    case 'menu': {
+      const a = G.t * 0.13; camTo(Math.sin(a) * 2.4, 2.2 + Math.sin(a * 0.7) * 0.35, 5.0, Math.sin(a) * 0.4, 0.9, -L, 1.2); cam.tfov = 46;
+      break;
+    }
+    case 'intro': cam.tfov = 42; if (G.st > 1.7) beginTurn(); break;
+    case 'aim': case 'hold': {
+      if (G.state === 'aim') {
+        // 5° 안쪽은 가만히, 25° 에서 가장 빠르게. 폰 머리가 기준 자세보다 45° 넘게 아래를 보거나(팔을 내리고 쉴 때) 옆으로 60° 넘게 누우면 움직이지 않는다
+        const fresh = performance.now() - G.rawAt < 500 && (G.tiltFb || 0) > -45 && Math.abs(G.tilt) < 60, tl = fresh ? G.tilt : 0, dz = Math.abs(tl) < 5 ? 0 : (tl - Math.sign(tl) * 5);
+        G.aimX = clamp(G.aimX + clamp(dz / 20, -1, 1) * 0.42 * dt, -AIM_MAX, AIM_MAX);
+      } else if (G.touchX != null && performance.now() - G.rawAt > 500) G.aimX = lerp(G.aimX, G.touchX, 1 - Math.exp(-dt * 12));
+      const hold = G.state === 'hold';
+      // 누른 폰이 끊겼거나(4.5초 넘게 대답 없음) 너무 오래(12초) 누르고만 있으면 처음으로 돌린다
+      if (hold && ((G.holdSrc !== 'touch' && G.st > 1 && !remote.players.some(q => q.id === G.holdBy && !q.lost)) || G.st > 12)) { setState('aim'); aimPrompt(); }
+      camTo(G.aimX * 0.6, 1.45, 3.3, G.aimX * 0.35, 0.3, -L * 0.6, 4); cam.tfov = hold ? 40 : 42;
+      break;
+    }
+    case 'roll': case 'impact': {
+      lane.step(dt * G.timeScale);
+      const bp = lane.ball.position, prog = clamp(-bp.z / L, 0, 1), near = span(prog, 0.62, 0.95);
+      if (lane.state === 'lane' || lane.state === 'gutter') {
+        sound.rollSet(clamp(lane.ball.velocity.length() / 9.5, 0.15, 1), bp.x / 0.6, prog);
+        const side = G.hook > 0 ? 1 : -1;       // 휘는 반대쪽에서 본다
+        camTo(bp.x * 0.7 + side * 0.62 * near, lerp(0.95, 0.5, near), Math.max(bp.z + lerp(2.3, 1.9, near), -L + 1.72), bp.x * 0.5, 0.22, Math.max(bp.z - 3.2, -L - 0.4), 5.5);
+        cam.tfov = lerp(44, 38, near);
+        if (G.state === 'roll' && !G.gutter && bp.z < -L + 0.62 && G.slowLeft <= 0 && lane.firstHitAt == null && Math.abs(bp.x) < 0.75) G.slowLeft = 1.05;      // 핀 바로 앞에서 느린 화면
+      }
+      if (G.state === 'roll' && lane.firstHitAt != null) { setState('impact'); }
+      if (G.state === 'impact') {
+        const since = lane.time - lane.firstHitAt;
+        if (since > 0.6) camTo(0.0, 1.3, -L + 3.0, 0, 0.72, -L - 0.42, 2.2);
+        if (since > 4.0 || (since > 1.7 && lane.state === 'pit' && !lane.pinsMoving() && (G.calm = (G.calm || 0) + dt) > 0.35)) { G.calm = 0; evaluate(); }
+        if (lane.pinsMoving()) G.calm = 0;
+      } else if (lane.state === 'pit' && lane.time - lane.pitAt > 0.45) evaluate();          // 핀에 안 닿고 끝난 공
+      break;
+    }
+    case 'result': {
+      lane.step(dt);
+      if (G.res.mark === 'strike') { const a = G.st * 0.55; camTo(Math.sin(a) * 1.5, 1.2, -L + 3.3, 0, 0.85, -L - 0.5, 1.6); }
+      else camTo(0, 1.3, -L + 3.0, 0, 0.72, -L - 0.42, 2.4);
+      cam.tfov = 42;
+      if (G.st > G.resHold) startSweep();
+      break;
+    }
+    case 'sweep': updateSweep(dt); camTo(0, 1.3, -L + 3.0, 0, 0.72, -L - 0.42, 2.2); break;
+    case 'end': { const a = G.t * 0.2; camTo(Math.sin(a) * 2.6, 2.3, -L + 6.5, 0, 1.3, -L - 0.6, 1.2); cam.tfov = 46; break; }
+  }
+  syncPins(false); syncBall(dt);
+  A.syncBlobs();
+  A.update(dt, stage.Q.fx);
+  // 카메라
+  const k = 1 - Math.exp(-cam.k * rdt * G.fast);
+  cam.pos.lerp(cam.tp, k); cam.look.lerp(cam.tl, k); cam.fov = lerp(cam.fov, cam.tfov, k);
+  cam.shake = Math.max(0, cam.shake - rdt * 0.25);
+  camera.position.copy(cam.pos);
+  if (cam.shake > 0) { camera.position.x += (Math.random() - 0.5) * cam.shake; camera.position.y += (Math.random() - 0.5) * cam.shake; }
+  camera.lookAt(cam.look);
+  if (Math.abs(camera.fov - cam.fov) > 0.01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
+}
+function fit(force) {
+  if (!stage.resize(force) && !force) return;
+  camera.aspect = stage.w / stage.h; camera.updateProjectionMatrix();
+  A.mirror.setSize(stage.pw * stage.Q.mirror, stage.ph * stage.Q.mirror);
+}
+let last = performance.now(), frames = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const rdt = Math.min(0.05, (now - last) / 1000); gov.tick(now - last); last = now; frames++;
+  fit(false);
+  if (G.burn) { const t = performance.now(); while (performance.now() - t < G.burn) { /* 시험용: 일부러 느리게 */ } }
+  if (!G.paused) update(rdt);
+  if (stage.Q.mirror > 0) A.mirror.render(stage.renderer, A.scene, camera);
+  stage.render(A.scene, camera, rdt);
+}
+
+/* ───────────── 켜기 ───────────── */
+buildPinmap();
+A.setMirror(stage.Q.mirror > 0);
+remote.mountLink($('#link'), { empty: '폰이 없어도 화면을 손가락으로 밀어 던질 수 있어요' });
+remote.enableTouch($('#gl'));
+remote.open();
+window.addEventListener('resize', () => fit(true));
+document.addEventListener('visibilitychange', () => { if (document.hidden) sound.rollStop(); else last = performance.now(); });
+['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => sound.unlock(), { once: false, passive: true }));
+document.addEventListener('gesturestart', e => e.preventDefault());
+A.boards.forEach(b => b.redraw());
+showMenu();
+fit(true);
+cam.tp.copy(cam.pos); cam.tl.copy(cam.look);
+requestAnimationFrame(frame);
+$('#load').remove();
+
+/* 시험 · 자동 플레이용 문 */
+window.__debug = {
+  G, lane, A, stage, remote, sound, gov, cam,
+  ready: true,
+  get frames() { return frames; },
+  state: () => ({ state: G.state, st: G.st, aimX: G.aimX, cur: G.match ? G.match.cur : -1, frame: G.match ? G.match.frame : -1, ball: G.match ? G.match.ball : -1, standing: G.standing, lane: lane.state, over: !!(G.match && G.match.over), totals: G.match ? G.match.totals() : [], rolls: G.match ? G.match.rolls : [], q: stage.q, fps: gov.fps, phones: remote.phoneCount, code: remote.code, timeScale: G.timeScale, res: G.res, shots: G.shots }),
+  start: o => { sound.unlock(); startGame(o || {}); },
+  menu: () => showMenu(),
+  throwNow: o => { if (G.state !== 'aim' && G.state !== 'hold') return false; throwBall(o.power == null ? 0.7 : o.power, o.hook || 0, o.angle || 0, o.x == null ? G.aimX : o.x, o.speed || null); return true; },
+  setFast: k => { G.fast = k; },
+  burn: ms => { G.burn = ms; },
+  quality: q => applyQuality(q),
+};
+</script>
+</body>
+</html>

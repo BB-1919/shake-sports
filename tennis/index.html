@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="흔들 테니스">
+<meta name="theme-color" content="#2f8bff">
+<meta name="description" content="폰을 라켓처럼 휘둘러 치는 테니스 — 흔들흔들 스포츠">
+<title>흔들 테니스</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Black+Han+Sans&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8E%BE%3C/text%3E%3C/svg%3E">
+<style>
+:root{--ink:#16233a;--glass:rgba(13,20,64,.82);--yel:#ffe14a;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;color:#fff;font-family:"Jua",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none;-webkit-text-size-adjust:100%;word-break:keep-all}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+[hidden]{display:none!important}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#load{position:fixed;inset:0;z-index:90;background:#2f8bff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:clamp(24px,3vw,36px)}
+#load span{font-size:80px;animation:bob 1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-14px) rotate(12deg)}}
+
+#hud{position:fixed;inset:0;z-index:20;pointer-events:none;font-size:clamp(11px,1.36vw,17px)}
+#hud>*{position:absolute}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:1em;box-shadow:0 .3em 0 rgba(0,0,0,.28),inset 0 0 0 .12em rgba(255,255,255,.14)}
+/* TV 중계 같은 점수판 */
+#score{left:calc(.8em + var(--sal));top:calc(.7em + var(--sat));padding:.4em;display:flex;flex-direction:column;gap:.28em;border-radius:1.1em}
+#score .row{display:flex;align-items:stretch;gap:.28em;height:2.9em}
+#score .row>*{border-radius:.6em;display:flex;align-items:center;justify-content:center}
+#score .sv{width:1.3em;background:transparent;font-size:1.05em}
+#score .nm{min-width:8.2em;justify-content:flex-start;padding:0 .7em;font-size:1.45em;color:#fff;gap:.35em;white-space:nowrap}
+#score .gm{width:2.3em;background:rgba(255,255,255,.14);font-family:"Black Han Sans",sans-serif;font-size:1.55em}
+#score .pt{width:3.3em;background:#fff;color:var(--ink);font-family:"Black Han Sans",sans-serif;font-size:1.75em;transition:transform .2s}
+#score .pt.pop{animation:ptpop .5s cubic-bezier(.2,1.8,.4,1)}
+@keyframes ptpop{0%{transform:scale(1.7);background:var(--yel)}100%{transform:scale(1)}}
+#score .hd{height:1.25em;font-size:.82em;color:#cfd8ff}
+#score .hd>*{background:transparent!important;color:#cfd8ff!important;font-family:"Jua",sans-serif!important;font-size:1em!important}
+#status{left:50%;top:calc(.8em + var(--sat));transform:translateX(-50%);padding:.4em 1.2em;border-radius:999px;background:var(--yel);color:#3a2400;font-size:1.6em;box-shadow:0 .22em 0 rgba(0,0,0,.25);white-space:nowrap;transition:opacity .3s}
+#status.hide{opacity:0}
+#tools{right:calc(.8em + var(--sar));top:calc(.7em + var(--sat));display:flex;gap:.4em;pointer-events:auto}
+#tools button{width:2.9em;height:2.9em;min-width:44px;min-height:44px;border-radius:.9em;background:var(--glass);font-size:1.15em;box-shadow:0 .2em 0 rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;color:#fff;padding:0;position:relative}
+#tools button svg{width:58%;height:58%}
+#tools button.off{color:rgba(255,255,255,.4)}#tools button.off .w{display:none}
+#tools button.off::after{content:'';position:absolute;width:62%;height:.16em;background:#ff5a6b;border-radius:1em;transform:rotate(-38deg)}
+#rally{right:calc(.8em + var(--sar));top:calc(5.2em + var(--sat));padding:.3em .9em;border-radius:999px;font-size:1.35em;transition:opacity .3s,transform .15s;white-space:nowrap}
+#rally.hide{opacity:0}
+#rally b{font-family:"Black Han Sans",sans-serif;font-weight:400;color:var(--yel);font-size:1.25em}
+#prompt{left:50%;bottom:calc(1.2em + var(--sab));transform:translateX(-50%);padding:.5em 1.2em;border-radius:999px;font-size:1.45em;white-space:nowrap;transition:opacity .3s;text-align:center}
+#prompt.hide{opacity:0}
+#phones{right:calc(.8em + var(--sar));bottom:calc(1.1em + var(--sab));display:flex;gap:.3em;font-size:1.05em}
+#phones span{background:var(--glass);border-radius:999px;padding:.3em .8em;box-shadow:0 .2em 0 rgba(0,0,0,.25);white-space:nowrap}
+#phones span i{font-style:normal;border-radius:999px;padding:.05em .5em;margin-right:.35em}
+#phones span.lost{opacity:.5}
+/* 선수 머리 위 이름표 */
+.tag{position:fixed;z-index:19;transform:translate(-50%,-100%);font-family:"Black Han Sans",sans-serif;font-size:clamp(14px,1.7vw,22px);color:#fff;border-radius:999px;padding:.08em .7em;box-shadow:0 .2em 0 rgba(0,0,0,.25);pointer-events:none;white-space:nowrap;transition:opacity .2s}
+.tag.me{animation:tagpop .6s ease-in-out infinite alternate}
+@keyframes tagpop{to{transform:translate(-50%,-125%) scale(1.12)}}
+
+.over{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:calc(12px + var(--sat)) 16px calc(12px + var(--sab));background:radial-gradient(ellipse at center,rgba(13,20,64,.2),rgba(13,20,64,.66))}
+.card{width:min(1010px,100%);max-height:100%;overflow:auto;background:rgba(255,255,255,.95);color:var(--ink);border-radius:32px;padding:clamp(14px,2.2vw,26px);box-shadow:0 12px 0 rgba(0,0,0,.25);-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.card h1{margin:0 0 .15em;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:clamp(34px,5vw,58px);line-height:1.05;text-align:center;color:#1f9a48;text-shadow:0 4px 0 rgba(22,35,58,.12)}
+.card .lead{margin:0 0 .7em;text-align:center;font-size:clamp(17px,2vw,24px);color:#4a5a70}
+.cols{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(12px,2vw,24px);align-items:start}
+.box{background:#eef3fb;border-radius:22px;padding:clamp(10px,1.4vw,16px)}
+.box+.box{margin-top:10px}
+.box h2{margin:0 0 .45em;font-weight:400;font-size:clamp(18px,2vw,24px)}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{flex:1;min-height:58px;border-radius:18px;background:#fff;font-size:clamp(19px,2.2vw,27px);box-shadow:0 5px 0 rgba(22,35,58,.16);padding:6px 10px;white-space:nowrap}
+.seg button.sel{background:var(--yel);box-shadow:0 5px 0 #c99a00}
+.seg button small{display:block;font-size:.62em;color:#4a5a70;line-height:1.1}
+.acts{display:flex;gap:12px;margin-top:clamp(10px,1.6vw,18px);align-items:stretch}
+.go{flex:1;min-height:78px;border-radius:26px;background:#27c46b;color:#fff;font-size:clamp(30px,3.6vw,44px);box-shadow:0 8px 0 #158a45;font-family:"Black Han Sans",sans-serif}
+.go:active,.btn2:active,.seg button:active{transform:translateY(4px)}
+.btn2{min-height:64px;border-radius:22px;background:#e3e9f3;color:var(--ink);font-size:clamp(18px,2vw,24px);padding:8px 20px;box-shadow:0 6px 0 rgba(22,35,58,.16);text-decoration:none;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.how{display:flex;gap:8px;margin-top:10px;font-size:clamp(15px,1.6vw,19px);color:#3a4a60}
+.how div{flex:1;background:#fff;border-radius:16px;padding:8px 6px;text-align:center;line-height:1.3}
+.how div b{display:block;font-size:1.9em;font-weight:400;line-height:1.1}
+#end .card{width:min(700px,100%)}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+#stats div{background:#eef3fb;border-radius:20px;padding:12px 8px;text-align:center;font-size:clamp(16px,1.9vw,22px);line-height:1.25}
+#stats div b{display:block;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:2em;color:#1f9a48}
+#final{display:flex;justify-content:center;gap:14px;align-items:center;font-family:"Black Han Sans",sans-serif;font-size:clamp(30px,4.4vw,52px);margin:4px 0 8px}
+#final span{border-radius:20px;padding:4px 22px;color:#fff}
+#pause .card{width:min(520px,100%);display:flex;flex-direction:column;gap:12px}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
+@media (max-height:620px){.how{display:none}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="load"><span>🎾</span>경기장 문 여는 중…</div>
+
+<div id="hud" hidden>
+  <div id="score" class="glass"></div>
+  <div id="status" class="hide"></div>
+  <div id="tools">
+    <button id="t-snd" type="button" aria-label="소리"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <button id="t-mus" type="button" aria-label="음악"><svg viewBox="0 0 24 24"><path d="M9 17.5V6l10-2v11.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.8" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.8" fill="currentColor"/></svg></button>
+    <button id="t-full" type="button" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button id="t-menu" type="button" aria-label="멈춤"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+  </div>
+  <div id="rally" class="glass hide">랠리 <b>0</b></div>
+  <div id="prompt" class="glass hide"></div>
+  <div id="phones"></div>
+</div>
+<div id="tags"></div>
+
+<div id="menu" class="over" hidden>
+  <div class="card">
+    <h1>🎾 흔들 테니스</h1>
+    <p class="lead">폰을 라켓처럼 쥐고 휘둘러요! 선수는 공 쪽으로 저절로 뛰어가요.</p>
+    <div class="cols">
+      <div>
+        <div class="box"><h2>누구랑 할까요?</h2>
+          <div class="seg" id="m-mode"><button type="button" data-v="single">혼자<small>나 vs 컴퓨터</small></button><button type="button" data-v="double">둘이 한 팀<small>폰 2대 · 복식</small></button></div></div>
+        <div class="box"><h2>컴퓨터는 얼마나 잘할까요?</h2>
+          <div class="seg" id="m-level"><button type="button" data-v="easy">쉬움</button><button type="button" data-v="normal">보통</button><button type="button" data-v="hard">어려움</button></div></div>
+        <div class="box"><h2>얼마나 할까요?</h2>
+          <div class="seg" id="m-games"><button type="button" data-v="1">짧게<small>1게임</small></button><button type="button" data-v="3">조금 길게<small>3게임(2번 먼저)</small></button></div></div>
+      </div>
+      <div>
+        <div class="box"><div id="link"></div></div>
+        <div class="how"><div><b>⭕</b>동그라미가<br>딱 맞을 때</div><div><b>💥</b>폰을<br>휘둘러요</div><div><b>☝️</b>서브는 위로<br>들었다 내려쳐요</div></div>
+      </div>
+    </div>
+    <div class="acts"><a class="btn2" href="../index.html">← 게임 고르기</a><button class="go" id="m-go" type="button">시작!</button></div>
+  </div>
+</div>
+<div id="pause" class="over" hidden>
+  <div class="card">
+    <h1>잠깐 멈춤</h1>
+    <button class="go" id="p-resume" type="button">계속하기</button>
+    <button class="btn2" id="p-restart" type="button">처음부터 다시</button>
+    <a class="btn2" href="../index.html">게임 고르기</a>
+  </div>
+</div>
+<div id="end" class="over" hidden>
+  <div class="card">
+    <h1 id="end-title">끝!</h1>
+    <p class="lead" id="end-lead"></p>
+    <div id="final"></div>
+    <div id="stats"></div>
+    <div class="acts"><a class="btn2" href="../index.html">게임 고르기</a><button class="go" id="e-again" type="button">한 판 더!</button></div>
+  </div>
+</div>
+
+<script type="module">
+import { THREE, Stage, Trail } from '../shared/stage.js';
+import { Sound, Confetti, bigText, clearBig, toast, Governor, keepAwake, toggleFullscreen, store, loadFonts } from '../shared/fx.js';
+import { RemoteHost, PLAYER_COLORS } from '../remote.js';
+import { SPORTS, Ball, planShot, planNetFault, judgeTiming, inCourt, TennisScore, Cpu, rng } from '../shared/rally.js';
+import { Athlete } from '../shared/people.js';
+import { buildCourt } from './court.js';
+
+const $ = s => document.querySelector(s);
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+const lerp = (a, b, t) => a + (b - a) * t;
+const QS = new URLSearchParams(location.search);
+const sp = SPORTS.tennis, c = sp.court;
+const CPU_COLORS = ['#8a5cff', '#ff8a3c'], TEAM_NAME = ['우리 팀', '컴퓨터'];
+/* 난이도: 칠 때의 여유(win) · 대충 맞췄을 때 실수할 가능성(fault) — 선수는 저절로 뛰어가니 «때 맞추기»가 실력이다 */
+const LEVEL_HUMAN = { easy: { win: 1.0, fault: { ok: 0, good: 0 } }, normal: { win: 0.9, fault: { ok: 0.18, good: 0 } }, hard: { win: 0.78, fault: { ok: 0.45, good: 0.12 } } };
+
+await loadFonts('흔들흔들 컵 나이스 샷 파이팅 신나게 휘둘러요 우리 가족 최고 테니스 시작 나 컴퓨터 팀 아웃 네트 에이스 포인트 아깝다 게임 승리 경기 끝');      // 전광판 · 현수막에 쓸 글자의 글꼴을 미리 받는다
+let stage;
+try { stage = new Stage($('#gl'), { quality: clamp(+(QS.get('q') || 0), 0, 3), bloom: 0.3, threshold: 1.25, saturation: 1.12, exposure: 0.92, vignette: 0.22 }); }
+catch (e) { $('#load').innerHTML = '<span>😢</span>이 기기에서는 3D 화면을 열 수 없어요'; throw e; }
+const C = buildCourt(stage, sp);
+const camera = C.camera;
+const sound = new Sound(); sound.on = store.get('snd', true); sound.musicOn = store.get('mus', true);
+const confetti = new Confetti();
+const remote = new RemoteHost({ game: 'tennis', maxPlayers: 4 });
+const gov = new Governor(lv => { applyQuality(lv); toast('화면을 조금 가볍게 바꿨어요'); });
+gov.level = stage.q;
+function applyQuality(lv) { stage.setQuality(lv); confetti.max = stage.Q.fx > 0.5 ? 260 : 110; for (const cr of C.crowds) cr.every = stage.Q.fx > 0.5 ? 2 : 5; fit(true); }
+
+const UI_RALLY = { title: '테니스', hint: '공이 동그라미에 닿을 때\n휘둘러요!', hintNoMotion: '공이 동그라미에 닿을 때\n단추를 눌러요!', buttons: [], icon: '🎾', free: '휘둘러요!', detect: ['swing'], stream: false };
+const UI_SERVE = { title: '테니스', hint: '서브! 폰을 위로 번쩍 들었다가\n아래로 내려쳐요', hintNoMotion: '서브! 아무 단추나 누르면\n공을 넣어요', buttons: [], icon: '☝️', free: '위로 번쩍 → 아래로 휙!', detect: ['swing', 'lift', 'dip'], stream: false };
+const UI_MENU = { title: '테니스', hint: '패드에서 «시작!»을 눌러요', buttons: [], icon: '🎾', free: '곧 시작해요', detect: [], stream: false };
+
+/* ───────────── 놀이 상태 ───────────── */
+const SET = { mode: store.get('ten.mode', 'single'), level: store.get('ten.level', 'easy'), games: store.get('ten.games', 1) };
+const G = {
+  state: 'menu',          // menu | intro | serve | toss | rally | point | end
+  st: 0, t: 0, fast: 1, timeScale: 1, slow: 0, paused: false, auto: false, rnd: Math.random,
+  players: [], near: [], far: [], doubles: false, ball: new Ball(sp), score: null,
+  server: null, receiver: null, contact: null, second: 0, fate: '', serveBox: null, netHit: false, wasServe: false,
+  rallyN: 0, best: 0, nice: 0, whiffs: 0, pointsWon: 0, hold: 0, next: null, hits: 0, lastGrade: '',
+};
+const cam = { pos: new THREE.Vector3(10, 9, 26), look: new THREE.Vector3(0, 1, -2), tp: new THREE.Vector3(), tl: new THREE.Vector3(), k: 2, fov: 36, tfov: 36, shake: 0 };
+function camTo(px, py, pz, lx, ly, lz, k = 2.5) { cam.tp.set(px, py, pz); cam.tl.set(lx, ly, lz); cam.k = k; }
+/* 경기 중 카메라 자리: 높이 y · 뒤로 z · 바라보는 곳(ly, lz) · 화각. 우리 선수가 끝줄 뒤로 물러나면 그만큼(pull · pullY) 같이 물러난다 */
+const CAM = { y: 7.2, z: 23.8, ly: 0.3, lz: -0.5, fov: 44, pull: 1.0, pullY: 0.3 };
+function setState(s) { G.state = s; G.st = 0; document.body.dataset.state = s; }
+const rd = p => (p.team === 0 ? 1 : -1);                    // 그 선수의 오른쪽이 세계 좌표 x 의 어느 쪽인가
+const humanNow = p => p.team === 0 && (!G.doubles || remote.hasPhone(p.idx + 1) || remote.phoneCount === 0);
+
+/* ───────────── 선수 만들기 ───────────── */
+function clearPlayers() { for (const p of G.players) { C.scene.remove(p.fig.group); C.scene.remove(p.trail.mesh); if (p.tag) p.tag.remove(); } G.players = []; G.near = []; G.far = []; $('#tags').textContent = ''; }
+function makePlayers() {
+  clearPlayers();
+  const D = G.doubles, list = remote.players;
+  const mk = (team, idx, hx, hz, color, cap, o = {}) => {
+    const ph = team === 0 ? list.find(q => q.player === idx + 1) : null;
+    const fig = new Athlete({ color, cap, shorts: team === 0 ? 0xffffff : 0x26324a, racket: team === 0 ? 0xffe14a : 0xffffff, hand: ph ? ph.hand : 'R', scale: ph && ph.kid ? 0.85 : (o.scale || 1) });
+    const p = { team, idx, x: hx, z: hz, hx, hz, tx: hx, tz: hz, vmax: team === 0 ? 7.6 : 5, fig, face: team === 0 ? Math.PI : 0, hand: ph ? ph.hand : 'R', kid: !!(ph && ph.kid), ran: 0, swung: false, swingLock: 0, speed: 0,
+      cpu: null, color, trail: new Trail({ n: 12, width: 0.2, color: 0xffffff, gain: 0.7 }), css: '#' + new THREE.Color(color).getHexString() };
+    fig.group.position.set(hx, 0, hz); fig.face = p.face; C.scene.add(fig.group); C.scene.add(p.trail.mesh);
+    if (team === 0) { const t = document.createElement('div'); t.className = 'tag'; t.style.background = p.css; t.textContent = (idx + 1) + 'P'; $('#tags').appendChild(t); p.tag = t; }
+    G.players.push(p); (team === 0 ? G.near : G.far).push(p);
+    return p;
+  };
+  const hz = c.halfLen + 0.6;
+  if (D) { mk(0, 0, -2.7, hz, PLAYER_COLORS[0], 0xffffff); mk(0, 1, 2.7, hz, PLAYER_COLORS[1], 0xffffff); mk(1, 0, 2.7, -hz, CPU_COLORS[0], 0x26324a); mk(1, 1, -2.7, -hz, CPU_COLORS[1], 0x26324a); }
+  else { mk(0, 0, 0, hz, PLAYER_COLORS[0], 0xffffff); mk(1, 0, 0, -hz, CPU_COLORS[0], 0x26324a); }
+  for (const p of G.far) { p.cpu = new Cpu(sp, SET.level, G.rnd); p.vmax = p.cpu.L.speed; }
+  for (const p of G.near) p.cpu = new Cpu(sp, 'normal', G.rnd);            // 폰이 없는 짝꿍은 컴퓨터가 «보통» 실력으로 대신한다
+}
+
+/* ───────────── 글자판 ───────────── */
+function renderScore(pop) {
+  const s = G.score; if (!s) return;
+  const names = [G.doubles ? '우리 팀' : '나', '컴퓨터'], cols = [PLAYER_COLORS[0], CPU_COLORS[0]], multi = s.total > 1;
+  let h = '<div class="row hd"><div class="sv"></div><div class="nm"></div>' + (multi ? '<div class="gm">게임</div>' : '') + '<div class="pt">점수</div></div>';
+  for (const t of [0, 1]) h += '<div class="row"><div class="sv">' + (s.server === t && !s.over ? '🎾' : '') + '</div><div class="nm" style="background:' + cols[t] + '">' + names[t] + '</div>' + (multi ? '<div class="gm">' + s.games[t] + '</div>' : '') + '<div class="pt' + (pop === t ? ' pop' : '') + '">' + s.label(t) + '</div></div>';
+  $('#score').innerHTML = h;
+  C.board.set({ a: names[0], b: names[1], pa: s.label(0), pb: s.label(1), ga: s.games[0], gb: s.games[1], showGames: multi, ca: cols[0], cb: cols[1], msg: '' });
+  const st = $('#status'), mp = s.matchPoint, gp = s.gamePoint;
+  let txt = '';
+  if (s.deuce) txt = '듀스! 두 점을 연달아 따면 이겨요';
+  else if (s.adv >= 0) txt = '어드밴티지 · ' + names[s.adv] + ' 한 점만 더!';
+  else if (mp >= 0) txt = '매치 포인트! ' + names[mp] + ' 한 점만 더!';
+  else if (gp >= 0 && multi) txt = '게임 포인트 · ' + names[gp];
+  st.textContent = txt; st.classList.toggle('hide', !txt);
+}
+function setRally(n) { const r = $('#rally'); r.querySelector('b').textContent = n; r.classList.toggle('hide', n < 2); if (n >= 2) { r.style.transform = 'scale(1.18)'; setTimeout(() => { r.style.transform = ''; }, 140); } }
+function prompt(text) { const p = $('#prompt'); if (!text) { p.classList.add('hide'); return; } p.textContent = text; p.classList.remove('hide'); }
+function paintPhones() {
+  const list = remote.players;
+  $('#phones').innerHTML = list.length ? list.map(p => '<span class="' + (p.lost ? 'lost' : '') + '"><i style="background:' + PLAYER_COLORS[(p.player - 1) % 4] + '">' + p.player + 'P</i>📱 ' + (p.lost ? '끊김' : (p.rtt == null ? '이어짐' : p.rtt + 'ms')) + '</span>').join('') : '<span>📱 방 번호 ' + (remote.code || '····') + '</span>';
+}
+function paintTools() { $('#t-snd').classList.toggle('off', !sound.on); $('#t-mus').classList.toggle('off', !sound.musicOn); }
+function paintMenu() {
+  for (const [id, v] of [['#m-mode', SET.mode], ['#m-level', SET.level], ['#m-games', String(SET.games)]]) document.querySelectorAll(id + ' button').forEach(b => b.classList.toggle('sel', b.dataset.v === v));
+}
+for (const [id, key, num] of [['#m-mode', 'mode', false], ['#m-level', 'level', false], ['#m-games', 'games', true]]) document.querySelectorAll(id + ' button').forEach(b => b.addEventListener('click', () => { SET[key] = num ? +b.dataset.v : b.dataset.v; store.set('ten.' + key, SET[key]); sound.unlock(); sound.tick(); paintMenu(); }));
+$('#m-go').addEventListener('click', () => { sound.unlock(); startMatch(); });
+$('#e-again').addEventListener('click', () => { sound.unlock(); showMenu(); });
+$('#t-snd').addEventListener('click', () => { sound.unlock(); sound.setOn(!sound.on); store.set('snd', sound.on); paintTools(); });
+$('#t-mus').addEventListener('click', () => { sound.unlock(); sound.setMusic(!sound.musicOn); store.set('mus', sound.musicOn); paintTools(); });
+$('#t-full').addEventListener('click', () => toggleFullscreen());
+$('#t-menu').addEventListener('click', () => { if (G.state === 'menu' || G.state === 'end') return; G.paused = true; $('#pause').hidden = false; });
+$('#p-resume').addEventListener('click', () => { G.paused = false; $('#pause').hidden = true; });
+$('#p-restart').addEventListener('click', () => { G.paused = false; $('#pause').hidden = true; showMenu(); });
+
+function showMenu() {
+  setState('menu'); clearBig(); confetti.clear(); G.score = null; G.ball.live = false; G.receiver = null; G.contact = null;
+  $('#hud').hidden = true; $('#end').hidden = true; $('#menu').hidden = false;
+  G.doubles = false; makePlayers();
+  C.board.set({ msg: '테니스!' });
+  remote.setTurn(null); remote.setUI(UI_MENU); remote.setUI(null, 1); remote.setUI(null, 2);
+  paintMenu();
+}
+function startMatch(o = {}) {
+  if (o.mode) SET.mode = o.mode; if (o.level) SET.level = o.level; if (o.games) SET.games = o.games;
+  G.rnd = o.seed ? rng(o.seed) : Math.random;
+  G.doubles = SET.mode === 'double';
+  makePlayers();
+  G.score = new TennisScore(SET.games, 0);
+  G.rallyN = 0; G.best = 0; G.nice = 0; G.whiffs = 0; G.pointsWon = 0; G.hits = 0; G.serveTurn = [0, 0]; G.t = 0; G.timeScale = 1; G.lastGrade = ''; G.lastAim = null; G.log = [];
+  $('#menu').hidden = true; $('#end').hidden = true; $('#hud').hidden = false;
+  keepAwake();
+  if (sound.ok) { sound.ambience(true, 0.07); sound.bgm(true, 118); sound.jingle('start'); }
+  paintTools(); paintPhones(); renderScore(); setRally(0);
+  remote.setTurn(G.doubles ? null : 1, '나');
+  setState('intro');
+  bigText('테니스 시작!', { style: 'green', size: 'mid', ms: 1500, sub: (G.doubles ? '둘이 한 팀' : '나 vs 컴퓨터') + ' · ' + (SET.games === 1 ? '1게임' : '3게임') });
+  C.cheer(0.6);
+}
+
+/* ───────────── 한 점 시작(서브) ───────────── */
+function startPoint() {
+  const s = G.score, team = s.server, list = team === 0 ? G.near : G.far;
+  const srv = G.server = list[G.serveTurn[team] % list.length];
+  const side = s.serveSide === 'R' ? 1 : -1;                              // 서브 넣는 사람이 서는 쪽(자기 오른쪽 = +1)
+  G.ball.live = false; G.receiver = null; G.contact = null; G.fate = ''; G.netHit = false; G.rallyN = 0; setRally(0); G.wasServe = true; G.tossAuto = false; G.pointOver = false;
+  const sx = side * rd(srv) * 1.5, sz = (team === 0 ? 1 : -1) * (c.halfLen + 0.45);
+  for (const p of G.players) { p.tx = p.hx; p.tz = p.hz; p.swung = false; p.fig.setReady(0); }
+  srv.tx = sx; srv.tz = sz;
+  // 받는 사람: 대각선 칸 쪽에 선다
+  const boxSign = -Math.sign(sx), others = team === 0 ? G.far : G.near;
+  G.serveBox = boxSign < 0 ? 'serve-L' : 'serve-R'; G.serveBoxSign = boxSign;
+  let rc = others[0]; if (others.length > 1) rc = others.reduce((a, b) => (Math.abs(a.hx - boxSign * 2.7) < Math.abs(b.hx - boxSign * 2.7) ? a : b));
+  rc.tx = boxSign * 3.0; rc.tz = (team === 0 ? -1 : 1) * (c.halfLen + 0.5);
+  setState('serve');
+  renderScore();
+  const hs = humanNow(srv);
+  if (G.doubles) { for (const p of G.near) remote.setUI(p === srv && hs ? UI_SERVE : UI_RALLY, p.idx + 1); if (hs) remote.say(srv.idx + 1, '내가 서브!', { kind: 'good', vib: [40, 40, 40] }); }
+  else remote.setUI(team === 0 ? UI_SERVE : UI_RALLY);
+  prompt(team === 0 && hs ? (remote.phoneCount ? '서브! 📱 폰을 위로 번쩍 → 아래로 휙!' : '서브! 👆 위로 쓱 밀어 띄우고, 한 번 더 쓱!') : team === 0 ? '짝꿍이 서브해요!' : '상대 서브! 받을 준비~');
+}
+function startToss(p, autoHit) {
+  if (G.state !== 'serve' || G.st < 0.5) return;
+  setState('toss'); G.tossAuto = !!autoHit;
+  const k = p.fig.s, from = [p.x - rd(p) * 0.12, 1.5 * k, p.z + (p.team === 0 ? -0.3 : 0.3)];
+  G.ball.launch(from, [0, 4.7, (p.team === 0 ? -0.5 : 0.5)], p.team); G.ball.noCheck = true;
+  G.tossApex = G.t + 4.7 / sp.ball.g;
+  p.fig.toss(1.0); sound.tick(); C.trail.reset();
+}
+function serveHit(p, power, q) {
+  const b = G.ball, s = p.team === 0 ? -1 : 1, from = [b.p[0], clamp(b.p[1], 2.0, 3.0), b.p[2]];
+  let to, pace;
+  if (humanNow(p)) { to = { x: G.serveBoxSign * (1.0 + 1.9 * G.rnd()), z: s * (c.serviceLine - 1.0 - 1.4 * G.rnd()) }; pace = sp.pace[0] + (sp.pace[1] - sp.pace[0]) * clamp(0.25 + 0.4 * power + 0.35 * q, 0, 1); }
+  else { const d = p.cpu.serve(p.team, G.serveBoxSign < 0 ? 'L' : 'R'); to = d.to; pace = d.pace; }
+  b.launch(from, planShot(sp, from, to, pace, { clear: 0.2 }), p.team); b.noCheck = false;
+  p.fig.swing('smash', 0.3); p.swingLock = performance.now() + 550;
+  setState('rally'); G.hits++;
+  hitFx(p, from, clamp(0.4 + 0.6 * q, 0, 1));
+  afterHit(p, q);
+  prompt(G.score.points < 2 && p.team === 1 && humanNow(G.near[0]) ? '동그라미가 딱 맞을 때 휘둘러요!' : '');
+  if (G.doubles) for (const n of G.near) remote.setUI(UI_RALLY, n.idx + 1); else remote.setUI(UI_RALLY);
+}
+
+/* ───────────── 치기 ───────────── */
+const _v = new THREE.Vector3();
+function hitFx(p, from, power) {
+  sound.racket(power); _v.set(from[0], from[1], from[2]);
+  C.sparks.emit(_v, 10 + Math.round(power * 10), { speed: 3 + power * 3, color: 0xfff7a0, life: 0.35, up: 0.3, gravity: 3 });
+  C.puff(from[0], from[1], from[2], { color: 0xffffff, add: true, up: true, s0: 0.2, s1: 1.1 + power * 0.6, dur: 0.28, a: 0.9 });
+  cam.shake = Math.max(cam.shake, 0.03 + power * 0.06);
+}
+/* 공을 치고 나서: 어디에 떨어질지 미리 보고, 받을 사람과 칠 때를 정한다 */
+function afterHit(p, q) {
+  const b = G.ball, pr = b.predict(), recv = 1 - b.by, list = recv === 0 ? G.near : G.far;
+  G.rallyN++; G.best = Math.max(G.best, G.rallyN); setRally(G.rallyN);
+  if (G.rallyN >= 5 && G.rallyN % 2 === 1) { C.cheer(0.25 + Math.min(0.4, G.rallyN * 0.03)); if (G.rallyN % 4 === 1) sound.clap(0.9, 0.14); }
+  G.lastHit = { team: p.team, q }; G.receiver = null; G.contact = null; G.netHit = false; G.fate = '';
+  for (const o of G.players) { o.swung = false; o.fig.setReady(0); if (o !== p) { o.tx = o.hx; o.tz = o.hz; o.hit = null; } }
+  p.tx = p.hx * 0.6 + p.x * 0.4; p.tz = p.hz;                                    // 치고 나면 제자리 쪽으로
+  if (pr.net || !pr.bounce) { G.fate = 'net'; return; }
+  const box = G.wasServe && G.rallyN === 1 ? G.serveBox : null;
+  if (!inCourt(sp, pr.bounce.x, pr.bounce.z, recv, G.doubles, box) || !pr.contact) { G.fate = 'out'; return; }
+  G.fate = 'in';
+  G.contact = { x: pr.contact.x, y: pr.contact.y, z: pr.contact.z, t: G.t + pr.contact.t }; G.second = G.t + (pr.second ? pr.second.t : pr.contact.t + 0.8);
+  let rc = list[0]; if (list.length > 1) rc = list.reduce((a, o) => (Math.hypot(a.x - G.contact.x, a.z - G.contact.z) <= Math.hypot(o.x - G.contact.x, o.z - G.contact.z) ? a : o));
+  G.receiver = rc;
+  // 공이 라켓 쪽에 오도록 옆에 선다(가까운 쪽으로)
+  const r = rd(rc), fore = G.contact.x - 0.62 * r, back = G.contact.x + 0.62 * r, useFore = Math.abs(fore - rc.x) <= Math.abs(back - rc.x) + 0.5;
+  rc.side = useFore ? 1 : -1; rc.tx = useFore ? fore : back; rc.tz = G.contact.z + (rc.team === 0 ? 0.25 : -0.25);
+  rc.tz = clamp(rc.tz, -c.halfLen - 3.4, c.halfLen + 3.4);
+  rc.ran = Math.hypot(rc.tx - rc.x, rc.tz - rc.z); rc.plan = null;
+  if (G.doubles && rc.team === 0 && humanNow(rc) && remote.phoneCount) remote.say(rc.idx + 1, '내 공!', { kind: 'good', vib: [30], ms: 700 });
+}
+/* 사람이 휘둘렀다 */
+function hitWindow(p) { const LH = LEVEL_HUMAN[SET.level] || LEVEL_HUMAN.easy, wk = LH.win * (p.kid ? 1.25 : 1); return { perfect: sp.hitWindow.perfect * wk, good: sp.hitWindow.good * wk, ok: sp.hitWindow.ok * wk }; }
+const swingAnim = (p, dir) => (dir === 'up' ? 'lob' : dir === 'down' ? 'smash' : ((dir === 'left') === (p.hand === 'R') ? 'fore' : 'back'));
+const sideways = d => d === 'left' || d === 'right';
+function tryHit(p, e, lag) {
+  const now = performance.now(), anim = swingAnim(p, e.dir), b = G.ball;
+  // 방금 쳤는데 0.25초 안에 반대쪽으로 더 세게 휘두른 것이 왔다 → 앞의 것은 라켓을 뒤로 빼던 동작이었다. 방향을 고쳐 다시 보낸다
+  if (p.hit && now - p.hit.at < 250 && sideways(e.dir) && sideways(p.hit.dir) && e.dir !== p.hit.dir && (e.g || 0) > (p.hit.g || 0) * 1.08 && b.by === p.team && b.p[2] > 1) {
+    doHit(p, e, judgeTiming(p.hit.d + (now - p.hit.at), hitWindow(p)), true); return;
+  }
+  if (now < p.swingLock) return;
+  if (G.receiver !== p || !G.contact || p.swung) { p.fig.swing(anim, 0.32); sound.whoosh(0.3); p.swingLock = now + 200; return; }
+  const W = hitWindow(p), simAt = G.t - lag / 1000 * G.timeScale, d = (simAt - G.contact.t) * 1000, j = judgeTiming(d, W);
+  const far = Math.hypot(p.x - G.contact.x, p.z - G.contact.z) > sp.reach + 0.5;
+  if (j.grade === 'miss' || far) {
+    p.fig.swing(anim, 0.32); sound.whoosh(0.4); p.swingLock = now + 110;
+    if (Math.abs(d) < 1300 && !p.whiff && !p.queue) p.whiff = { at: now + 650, text: far ? '공이 너무 멀어요!' : d < 0 ? '헛스윙! 조금 더 기다려요' : '헛스윙! 조금 더 빨리' };
+    return;
+  }
+  p.whiff = null;
+  // 조금 일찍 휘둘렀다 → 공이 라켓에 올 때까지 기다렸다가 친다. 그 사이에 더 센 휘두름이 오면 그것으로 바꾼다(뒤로 빼는 동작이 먼저 잡히는 일이 있다)
+  if (d < -W.perfect && !G.auto) {
+    if (!p.queue || (e.g || 0) >= (p.queue.e.g || 0) * 0.9) p.queue = { e, j, d };
+    p.swingLock = now + 90; return;
+  }
+  p.queue = null;
+  doHit(p, e, j, false, d);
+}
+function doHit(p, e, j, redirect, d = 0) {
+  const now = performance.now(), anim = swingAnim(p, e.dir), LH = LEVEL_HUMAN[SET.level] || LEVEL_HUMAN.easy;
+  const b = G.ball, s = -1, half = (G.doubles ? c.halfWidDouble : c.halfWid) - 0.6, q = j.grade === 'miss' ? 0.1 : j.q, power = clamp(e.power == null ? 0.5 : e.power, 0, 1);
+  const execD = redirect ? p.hit.d + (now - p.hit.at) : (G.contact ? (G.t - G.contact.t) * 1000 : 0);        // 공이 라켓에 닿은 때가 «딱 맞는 때»에서 몇 ms 인가
+  // 맞는 자리: 지금 공 자리(너무 멀리 갔으면 치기 좋은 자리로 당긴다)
+  let from = [b.p[0], clamp(b.p[1], 0.5, 2.6), b.p[2]];
+  if (!redirect && G.contact && Math.hypot(from[0] - p.x, from[2] - p.z) > sp.reach) from = [G.contact.x, G.contact.y, G.contact.z];
+  let tx = e.dir === 'left' ? -(1.0 + 1.9 * q) : e.dir === 'right' ? (1.0 + 1.9 * q) : (G.rnd() - 0.5) * 2.4;
+  tx = clamp(tx + (j.early ? -1 : 1) * (1 - q) * 0.8 * (e.dir === 'left' ? 1 : e.dir === 'right' ? -1 : 0), -half, half);
+  const lob = e.dir === 'up', smash = e.dir === 'down' && from[1] > 1.7;
+  const to = { x: tx, z: s * (smash ? 7.2 : lob ? 9.6 : 6.2 + 3.8 * q) };
+  const pace = sp.pace[0] + (sp.pace[1] - sp.pace[0]) * clamp((smash ? 0.75 : 0.12) + 0.5 * power + 0.3 * q, 0, 1) * (lob ? 0.8 : 1);
+  // 대충 맞추면(어려울수록) 네트에 걸리거나 길게 나간다
+  const pf = p.kid || redirect ? 0 : (j.grade === 'ok' ? LH.fault.ok : j.grade === 'good' ? LH.fault.good : 0), fault = G.rnd() < pf ? (G.rnd() < 0.5 ? 'net' : 'long') : '';
+  if (fault === 'long') to.z = s * (c.halfLen + 0.8 + G.rnd());
+  b.launch(from, fault === 'net' ? planNetFault(sp, from, to.x, pace) : planShot(sp, from, to, pace, { lob }), p.team);
+  p.swung = true; if (!p.fig.swinging || redirect || p.fig.act.kind !== anim) { p.fig.swing(anim, 0.3); p.fig.act.t = 0.1; } p.swingLock = now + 300; G.lastGrade = j.grade; G.lastAim = { x: +to.x.toFixed(2), z: +to.z.toFixed(2), dir: e.dir, by: p.idx };
+  p.hit = { at: now, dir: e.dir, g: e.g || 0, d: execD };
+  if (redirect) { G.rallyN--; C.trail.reset(); } else G.hits++;
+  hitFx(p, from, clamp(0.3 + 0.7 * power, 0, 1)); G.wasServe = false;
+  if (j.grade === 'perfect' && !redirect) {
+    G.nice++; bigText('나이스 샷!', { style: 'green', size: 'small', ms: 900, up: '48vh', rays: false }); sound.good(); C.cheer(0.35); stage.flash = 0.18;
+    if (remote.phoneCount) remote.say(p.idx + 1, '나이스 샷!', { kind: 'good', vib: [40], ms: 700 });
+  } else if (j.grade === 'ok' && !redirect) toast(j.early ? '조금 빨랐어요!' : '조금 늦었어요!', 700);
+  afterHit(p, q);
+  prompt('');
+}
+/* 컴퓨터가 친다 */
+function cpuHit(p) {
+  const b = G.ball, foes = p.team === 0 ? G.far : G.near, from = [b.p[0], clamp(b.p[1], 0.5, 2.4), b.p[2]];
+  const d = p.cpu.decide({ team: p.team, from, foes, incoming: G.lastHit ? G.lastHit.q : 0.5, ran: p.ran, doubles: G.doubles });
+  const v = d.miss === 'net' ? planNetFault(sp, from, d.to.x, d.pace) : planShot(sp, from, d.to, d.pace);
+  b.launch(from, v, p.team); p.swung = true; G.hits++; G.wasServe = false;
+  hitFx(p, from, clamp((d.pace - sp.pace[0]) / (sp.pace[1] - sp.pace[0]), 0.2, 1));
+  afterHit(p, 0.55);
+}
+function input(e, kind) {
+  if (G.paused || !G.score || G.state === 'menu' || G.state === 'end') return;
+  let p = null;
+  if (e.src === 'touch') { p = G.state === 'serve' || G.state === 'toss' ? G.server : (G.receiver && G.receiver.team === 0 ? G.receiver : G.near[0]); if (!p || p.team !== 0) return; }
+  else p = G.doubles ? G.near[(e.player || 1) - 1] : G.near[0];
+  if (!p || !humanNow(p)) return;
+  const now = performance.now(), lag = clamp(now - (e.t || now), 0, 400);
+  if (G.state === 'serve' && p === G.server) { startToss(p, kind !== 'up'); return; }
+  if (G.state === 'toss' && p === G.server) { if (kind !== 'up' && !G.tossAuto) { const d = (G.t - lag / 1000 - G.tossApex) * 1000, q = clamp(1 - Math.abs(d) / 420, 0.15, 1); if (G.ball.p[1] > 1.5) serveHit(p, e.power == null ? 0.5 : e.power, q); } return; }
+  if (G.state === 'rally') tryHit(p, e, lag);
+}
+remote.on('swing', e => input(e, e.dir === 'up' ? 'up' : 'swing'));
+remote.on('lift', e => input(Object.assign({ dir: 'up' }, e), 'up'));
+remote.on('dip', e => input(Object.assign({ dir: 'down' }, e), 'swing'));
+remote.on('players', () => { paintPhones(); });
+remote.on('state', paintPhones);
+remote.on('ping', () => { const n = performance.now(); if (n - (paintPhones.t || 0) > 1500) { paintPhones.t = n; paintPhones(); } });
+
+/* ───────────── 점수 ───────────── */
+function endPoint(team, why) {
+  if (G.pointOver) return; G.pointOver = true;
+  const s = G.score, res = s.point(team), mine = team === 0;
+  if (mine) G.pointsWon++;
+  G.log.push([team, why, G.rallyN]);
+  if (mine && why === 'winner') G.slow = 0.45;              // 멋지게 따낸 점수는 잠깐 느린 화면
+  G.receiver = null; G.contact = null;
+  setState('point'); G.hold = 2.0; G.next = res;
+  for (const p of G.players) { p.queue = null; p.fig.setReady(0); if (p.team === team) p.fig.cheer(1.5); else p.fig.sad(1.3); }
+  const label = why === 'out' ? '아웃!' : why === 'net' ? '네트!' : why === 'ace' ? '에이스!' : mine ? '포인트!' : '아깝다!';
+  renderScore(team);
+  if (res.match) { bigText(mine ? '승리!' : '경기 끝', { style: mine ? 'gold' : 'gray', ms: 2400, sub: mine ? '우리가 이겼어요!' : '컴퓨터가 이겼어요', up: '10vh' }); G.hold = 2.6; if (mine) confetti.burst('cannon', 140); }
+  else if (res.game) { bigText('게임!', { style: mine ? 'gold' : 'gray', ms: 1900, sub: (mine ? '우리가' : '컴퓨터가') + ' 한 게임을 땄어요', up: '10vh' }); G.hold = 2.5; }
+  else bigText(label, { style: mine ? 'gold' : 'gray', size: 'mid', ms: 1300, rays: mine, sub: mine ? (why === 'out' || why === 'net' ? '상대 실수! 우리 점수' : '우리 점수!') : (why === 'out' ? '공이 밖으로 나갔어요' : why === 'net' ? '네트에 걸렸어요' : '컴퓨터 점수'), up: '12vh' });
+  if (mine) { sound.jingle('point'); sound.cheer(res.game ? 1 : 0.6, res.game ? 2.4 : 1.6); C.cheer(res.game ? 1 : 0.7); if (res.game) confetti.burst('cannon', 110); stage.flash = 0.25; }
+  else { sound.aww(0.5); sound.clap(1.2, 0.18); }
+  C.board.set({ msg: res.game && !res.match ? '게임!' : label });
+  if (res.game) G.serveTurn[1 - s.server]++;          // 방금 서브한 팀은 다음에 다른 사람이 넣는다(server 는 이미 바뀌었다)
+  if (remote.phoneCount) remote.say('all', mine ? '우리 점수! 🎉' : '아깝다!', { kind: mine ? 'good' : 'info', vib: mine ? [50, 40, 80] : [20], ms: 900 });
+  prompt('');
+}
+function endMatch() {
+  setState('end');
+  const s = G.score, win = s.winner === 0;
+  $('#end-title').textContent = win ? '🏆 이겼다!' : '아쉬워요!';
+  $('#end-lead').textContent = win ? (G.doubles ? '둘이 손발이 척척 맞았어요!' : '정말 잘했어요!') : '한 판 더 하면 이길 수 있어요!';
+  $('#final').innerHTML = '<span style="background:' + PLAYER_COLORS[0] + '">' + (G.doubles ? '우리 팀' : '나') + ' ' + s.games[0] + '</span>:<span style="background:' + CPU_COLORS[0] + '">' + s.games[1] + ' 컴퓨터</span>';
+  $('#stats').innerHTML = '<div><b>' + G.best + '</b>가장 긴 랠리</div><div><b>' + G.nice + '</b>나이스 샷</div><div><b>' + G.pointsWon + '</b>딴 점수</div>';
+  $('#end').hidden = false; $('#hud').hidden = true;
+  remote.setTurn(null); remote.setUI({ title: '테니스', hint: '끝! 패드를 봐요', buttons: [], icon: win ? '🏆' : '🎾', free: win ? '이겼다!' : '잘했어요!', detect: [], stream: false }); remote.setUI(null, 1); remote.setUI(null, 2);
+  C.board.set({ msg: win ? '우리 승리!' : '컴퓨터 승리' });
+  if (win) { sound.jingle('win'); sound.cheer(1, 3); confetti.burst('rain', 160); setTimeout(() => confetti.burst('cannon', 120), 400); C.cheer(1); for (const p of G.near) p.fig.cheer(6); }
+  else { sound.jingle('lose'); sound.clap(1.8, 0.25); for (const p of G.far) p.fig.cheer(6); }
+}
+
+/* ───────────── 한 프레임 ───────────── */
+const _hv = new THREE.Vector3(), _bq = new THREE.Quaternion(), _ax = new THREE.Vector3();
+function update(rdt) {
+  const dt = rdt * G.fast;
+  G.st += dt;
+  if (G.slow > 0) { G.slow -= dt; G.timeScale = lerp(G.timeScale, 0.3, 1 - Math.exp(-rdt * 20)); } else G.timeScale = Math.min(1, G.timeScale + rdt * 2.5);
+  const sdt = dt * G.timeScale, b = G.ball;
+  G.t += sdt;
+
+  switch (G.state) {
+    case 'menu': { const a = performance.now() / 1000 * 0.11; camTo(Math.sin(a) * 15, 8.5, 22 + Math.cos(a) * 3, 0, 1, -2, 1.2); cam.tfov = 40; break; }
+    case 'intro': if (G.st > 1.6) startPoint(); break;
+    case 'serve': {
+      const p = G.server;
+      if (humanNow(p)) {
+        if (G.auto && G.st > 0.9) startToss(p, true);
+        else if (G.st > 9 && !G.nagged) { G.nagged = true; toast(remote.phoneCount ? '폰을 위로 번쩍 들어 보세요!' : '화면을 위로 쓱 밀어 보세요!', 1800); }
+        else if (G.st > 16) { G.nagged = false; startToss(p, true); }          // 한참 안 하면 저절로 넣어 준다
+      } else if (G.st > 1.3) startToss(p, true);
+      break;
+    }
+    case 'toss': {
+      const p = G.server;
+      if (G.tossAuto && G.t >= G.tossApex - 0.02) serveHit(p, 0.45, 0.6);
+      else if (b.p[1] < 1.15 && b.v[1] < 0) { b.live = false; setState('serve'); G.st = 0.6; if (humanNow(p)) toast('다시! 공이 높이 떴을 때 내려쳐요', 1300); }
+      break;
+    }
+    case 'rally': {
+      const rc = G.receiver;
+      for (const p of G.near) if (p.queue && (p !== rc || !G.contact || p.swung)) p.queue = null;
+      if (rc && rc.queue && G.contact && G.t >= G.contact.t - 0.13 && !rc.fig.swinging) rc.fig.swing(swingAnim(rc, rc.queue.e.dir), 0.3);
+      if (rc && rc.queue && G.contact && G.t >= G.contact.t - 0.025) { const qd = rc.queue; rc.queue = null; doHit(rc, qd.e, qd.j, false, qd.d); }
+      if (rc && G.contact) {
+        const left = G.contact.t - G.t;
+        rc.fig.setReady(clamp(1 - left / 0.75, 0, 1), rc.side);
+        if (!humanNow(rc) || (G.auto && rc.team === 0)) {
+          if (!rc.swung && left <= (rc.team === 0 && G.auto ? G.autoErr : 0)) {
+            if (Math.hypot(rc.x - G.contact.x, rc.z - G.contact.z) <= sp.reach + 0.3) {
+              if (rc.team === 0 && G.auto) tryHit(rc, { dir: G.rnd() < 0.5 ? 'left' : 'right', power: 0.4 + 0.5 * G.rnd(), t: performance.now() }, 0);
+              else { if (!rc.fig.swinging) rc.fig.swing(rc.side > 0 === (rc.hand === 'R') ? 'fore' : 'back', 0.3); cpuHit(rc); }
+            } else rc.swung = true;                                           // 못 닿음 → 그대로 지나간다
+            G.autoErr = (G.rnd() - 0.5) * 0.2;
+          } else if (!rc.swung && left <= 0.13 && !rc.fig.act && !(rc.team === 0 && G.auto)) rc.fig.swing(rc.side > 0 === (rc.hand === 'R') ? 'fore' : 'back', 0.3);
+        }
+      }
+      break;
+    }
+    case 'point': if (G.st > G.hold) { if (G.next.match) endMatch(); else startPoint(); } break;
+    case 'end': { const a = performance.now() / 1000 * 0.2; camTo(Math.sin(a) * 9, 5.5, 20, 0, 1.4, 4, 1.2); cam.tfov = 38; break; }
+  }
+
+  // 공
+  if (b.live) {
+    const ev = []; b.step(sdt, ev);
+    for (const e of ev) {
+      if (e.type === 'net') { G.netHit = true; sound.net(); _hv.set(e.x, e.y, 0); C.sparks.emit(_hv, 8, { speed: 2, color: 0xffffff, life: 0.3 }); }
+      else if (e.type === 'bounce') {
+        sound.bounce(clamp(e.speed / 8, 0.2, 1)); C.puff(e.x, 0.02, e.z, { s0: 0.12, s1: 0.75, dur: 0.38, a: 0.65 });
+        if (G.state === 'rally' && !b.noCheck) {
+          const recv = 1 - b.by, onRecvSide = (recv === 0 ? e.z > 0 : e.z < 0);
+          if (e.n === 1) {
+            const box = G.wasServe && G.rallyN === 1 ? G.serveBox : null;
+            if (!onRecvSide) endPoint(recv, G.netHit ? 'net' : 'out');
+            else if (!inCourt(sp, e.x, e.z, recv, G.doubles, box)) { C.puff(e.x, 0.03, e.z, { color: 0xff3b4e, s0: 0.2, s1: 1.3, dur: 0.9, a: 0.95 }); endPoint(recv, 'out'); }
+          } else if (e.n === 2) endPoint(b.by, G.wasServe && G.rallyN === 1 ? 'ace' : 'winner');
+        }
+      }
+    }
+    // 경기장 밖까지 날아간 공: 코트에 한 번 튄 뒤라면 못 받은 것(친 쪽 점수), 한 번도 안 튀었으면 아웃
+    if (G.state === 'rally' && !G.pointOver && !b.noCheck && (Math.abs(b.p[2]) > 24 || Math.abs(b.p[0]) > 14)) { if (b.bounces >= 1) endPoint(b.by, G.wasServe && G.rallyN === 1 ? 'ace' : 'winner'); else endPoint(1 - b.by, 'out'); }
+  }
+  // 선수 움직임
+  for (const p of G.players) {
+    if (p.whiff && performance.now() >= p.whiff.at) { G.whiffs++; toast(p.whiff.text, 900); if (remote.phoneCount) remote.say(p.idx + 1, '헛스윙!', { kind: 'bad', ms: 600 }); p.whiff = null; }
+    const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz), sp2 = Math.min(p.vmax, d / Math.max(sdt, 1e-4) * 0.35, d * 9), step = Math.min(d, sp2 * sdt);
+    if (d > 0.01) { p.x += dx / d * step; p.z += dz / d * step; }
+    p.speed = lerp(p.speed, d > 0.04 ? sp2 : 0, 1 - Math.exp(-sdt * 12));
+    p.fig.group.position.set(p.x, 0, p.z);
+    p.fig.update(sdt, p.speed, p.face, d > 0.05 ? clamp(dx / d * rd(p), -1, 1) : 0);
+    if (p.fig.swinging) { p.fig.racketWorld(_hv); p.trail.push(_hv); p.trailA = 1; } else p.trailA = Math.max(0, (p.trailA || 0) - dt * 5);
+    p.trail.update(camera, p.trailA || 0); if (!(p.trailA > 0)) p.trail.reset();
+  }
+  // 공 그림
+  C.ball.visible = b.live;
+  if (b.live) {
+    C.ball.position.set(b.p[0], b.p[1], b.p[2]);
+    const spd = Math.hypot(b.v[0], b.v[1], b.v[2]); _ax.set(b.v[2], 0, -b.v[0]).normalize(); if (spd > 0.5) { _bq.setFromAxisAngle(_ax, spd * sdt / (sp.ball.r * 1.35) * 0.6); C.ball.quaternion.premultiply(_bq); }
+    C.ballShadow.visible = true; C.ballShadow.position.set(b.p[0], 0.014, b.p[2]); C.ballShadow.scale.setScalar(clamp(0.5 - b.p[1] * 0.04, 0.22, 0.5));
+    C.ballShadow.material.opacity = clamp(1 - b.p[1] / 7, 0.3, 1);
+    _hv.set(b.p[0], b.p[1], b.p[2]); if (G.state === 'rally') C.trail.push(_hv);
+    C.trail.update(camera, G.state === 'rally' ? clamp((spd - 6) / 9, 0.15, 1) : 0);
+    const hot = G.contact && G.receiver && humanNow(G.receiver) && Math.abs(G.contact.t - G.t) * 1000 < sp.hitWindow.perfect;
+    C.ballGlow.position.copy(_hv); C.ballGlow.material.opacity = hot ? 0.85 : 0.18; C.ballGlow.scale.setScalar(hot ? 1.5 : 0.8);
+  } else { C.ballShadow.visible = false; C.ballGlow.material.opacity = 0; C.trail.update(camera, 0); }
+  // 칠 때를 알려 주는 동그라미(사람이 받을 때만)
+  const rc = G.receiver;
+  if (G.state === 'rally' && rc && G.contact && humanNow(rc) && !rc.swung) {
+    const left = (G.contact.t - G.t), R = 0.85, near = Math.abs(left) * 1000 < sp.hitWindow.perfect;
+    const show = clamp(1 - (left - 0.25) / 1.1, 0, 1) * (left > -0.45 ? 1 : 0);
+    C.ringIn.position.set(G.contact.x, 0.03, G.contact.z); C.ringOut.position.set(G.contact.x, 0.031, G.contact.z);
+    C.ringIn.scale.setScalar(R); C.ringOut.scale.setScalar(R * (1 + clamp(left, 0, 1.2) * 2.4));
+    const col = near ? 0x6dff7a : rc.color; C.ringIn.material.color.set(col).multiplyScalar(near ? 2.2 : 1.4); C.ringOut.material.color.set(near ? 0x6dff7a : 0xffffff).multiplyScalar(1.3);
+    C.ringIn.material.opacity = show * 0.9; C.ringOut.material.opacity = show * (left > 0 ? 0.85 : 0.3);
+  } else { C.ringIn.material.opacity = 0; C.ringOut.material.opacity = 0; }
+  C.update(dt, stage.Q.fx);
+  // 카메라: 뒤에서 내려다보며 공을 살짝 따라간다
+  if (G.state !== 'menu' && G.state !== 'end') {
+    const fx = b.live ? b.p[0] : 0, me = G.near[0] ? G.near.reduce((a, p) => a + p.x, 0) / G.near.length : 0;
+    const pull = clamp(G.near.reduce((a, p) => Math.max(a, p.z, p.tz), 0) - (c.halfLen + 0.8), 0, 3.4);      // 끝줄 뒤로 물러난(물러날) 만큼
+    camTo(fx * 0.1 + me * 0.14, CAM.y + pull * CAM.pullY, CAM.z + pull * CAM.pull, fx * 0.2 + me * 0.05, CAM.ly, CAM.lz, 2.6); cam.tfov = CAM.fov;
+  }
+  const k = 1 - Math.exp(-cam.k * rdt * G.fast);
+  cam.pos.lerp(cam.tp, k); cam.look.lerp(cam.tl, k); cam.fov = lerp(cam.fov, cam.tfov, k); cam.shake = Math.max(0, cam.shake - rdt * 0.3);
+  camera.position.copy(cam.pos); if (cam.shake > 0) { camera.position.x += (Math.random() - 0.5) * cam.shake; camera.position.y += (Math.random() - 0.5) * cam.shake; }
+  camera.lookAt(cam.look);
+  if (Math.abs(camera.fov - cam.fov) > 0.01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
+  // 이름표
+  for (const p of G.near) {
+    if (!p.tag) continue;
+    _hv.set(p.x, 1.75 * p.fig.s, p.z).project(camera);
+    const on = G.state !== 'menu' && G.state !== 'end' && (G.doubles || G.state === 'intro');
+    p.tag.style.opacity = on ? 1 : 0; p.tag.style.left = ((_hv.x + 1) / 2 * stage.w) + 'px'; p.tag.style.top = ((1 - _hv.y) / 2 * stage.h) + 'px';
+    p.tag.classList.toggle('me', G.state === 'rally' ? G.receiver === p : G.server === p);
+  }
+}
+function fit(force) { if (!stage.resize(force) && !force) return; camera.aspect = stage.w / stage.h; camera.updateProjectionMatrix(); }
+let last = performance.now(), frames = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const rdt = Math.min(0.05, (now - last) / 1000); gov.tick(now - last); last = now; frames++;
+  fit(false);
+  if (G.burn) { const t = performance.now(); while (performance.now() - t < G.burn) { /* 시험용: 일부러 느리게 */ } }
+  if (!G.paused) update(rdt);
+  stage.render(C.scene, camera, rdt);
+}
+
+/* ───────────── 켜기 ───────────── */
+remote.mountLink($('#link'), { empty: '폰이 없어도 화면을 손가락으로 밀어 칠 수 있어요' });
+remote.enableTouch($('#gl'));
+remote.open();
+window.addEventListener('resize', () => fit(true));
+document.addEventListener('visibilitychange', () => { last = performance.now(); });
+['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => sound.unlock(), { passive: true }));
+document.addEventListener('gesturestart', e => e.preventDefault());
+C.board.redraw();
+showMenu(); fit(true);
+cam.tp.copy(cam.pos); cam.tl.copy(cam.look);
+requestAnimationFrame(frame);
+$('#load').remove();
+
+/* 시험 · 자동 플레이용 문 */
+window.__debug = {
+  G, C, stage, remote, sound, gov, cam, CAM, ready: true,
+  get frames() { return frames; },
+  state: () => ({ state: G.state, st: G.st, t: G.t, q: stage.q, fps: gov.fps, phones: remote.phoneCount, code: remote.code, doubles: G.doubles,
+    pts: G.score ? [G.score.label(0), G.score.label(1)] : [], games: G.score ? G.score.games.slice() : [], server: G.score ? G.score.server : -1, over: !!(G.score && G.score.over), winner: G.score ? G.score.winner : -1,
+    log: G.log || [], rally: G.rallyN, best: G.best, nice: G.nice, whiffs: G.whiffs, hits: G.hits, grade: G.lastGrade, points: G.score ? G.score.points : 0,
+    contactIn: G.contact && G.receiver && G.receiver.team === 0 ? Math.round((G.contact.t - G.t) / G.timeScale * 1000) : null,
+    contactAt: G.contact && G.receiver && G.receiver.team === 0 ? Date.now() + Math.round((G.contact.t - G.t) / G.timeScale * 1000) : null, tossAt: G.state === 'toss' ? Date.now() + Math.round((G.tossApex - G.t) * 1000) : null, receiver: G.receiver ? [G.receiver.team, G.receiver.idx] : null,
+    aim: G.lastAim || null, ballV: G.ball.v.map(x => +x.toFixed(2)), ballP: G.ball.p.map(x => +x.toFixed(2)), ballLive: G.ball.live,
+    serverHuman: !!(G.server && humanNow(G.server)), serverIdx: G.server ? [G.server.team, G.server.idx] : null, tossIn: G.state === 'toss' ? Math.round((G.tossApex - G.t) * 1000) : null, ballBy: G.ball.by, fate: G.fate }),
+  start: o => { sound.unlock(); startMatch(o || {}); },
+  menu: () => showMenu(),
+  auto: on => { G.auto = !!on; G.autoErr = 0; },
+  demo: () => { G.auto = true; G.autoErr = 0; },
+  swing: o => input(Object.assign({ src: 'phone', player: 1, power: 0.6, dir: 'left', t: performance.now() }, o || {}), (o && o.dir) === 'up' ? 'up' : 'swing'),
+  setFast: k => { G.fast = k; },
+  burn: ms => { G.burn = ms; },
+  quality: q => applyQuality(q),
+};
+</script>
+</body>
+</html>

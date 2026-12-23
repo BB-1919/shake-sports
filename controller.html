@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="흔들 리모컨">
+<meta name="theme-color" content="#16233a">
+<meta name="robots" content="noindex">
+<title>흔들 리모컨</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Black+Han+Sans&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%93%B1%3C/text%3E%3C/svg%3E">
+<style>
+:root{--ink:#16233a;--c:#ff4d5e;--c2:#ff8a5c;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:#fff;font-family:"Jua",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none;-webkit-text-size-adjust:100%;word-break:keep-all}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
+[hidden]{display:none!important}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(8px + var(--sat)) 14px calc(26px + var(--sab));
+  background:radial-gradient(120% 70% at 50% 0%,var(--c2) 0%,var(--c) 45%,#1b2a4a 130%);transition:background .3s}
+/* 위 줄 */
+#top{display:flex;align-items:center;gap:8px;height:48px;flex:none}
+.chip{height:40px;border-radius:999px;background:rgba(255,255,255,.94);color:var(--ink);display:flex;align-items:center;gap:6px;padding:0 14px;font-size:19px;box-shadow:0 3px 0 rgba(0,0,0,.18);white-space:nowrap}
+#who-chip b{background:var(--c);color:#fff;border-radius:999px;padding:2px 11px;font-weight:400;font-size:20px;margin-left:-8px}
+#link-chip{margin-left:auto;font-size:17px}
+#link-chip i{width:11px;height:11px;border-radius:50%;background:#c2c9d4;flex:none}
+#link-chip.ok i{background:#27c46b}#link-chip.bad i{background:#ff4d5e}#link-chip.wait i{background:#ffb020;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+#hz{position:fixed;right:10px;bottom:calc(4px + var(--sab));font:12px/1.2 -apple-system,sans-serif;color:rgba(255,255,255,.75);text-align:right;pointer-events:none;z-index:5}
+/* 화면들 */
+.scr{flex:1;min-height:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+.scr.on{display:flex}
+h1{margin:0;font-size:clamp(30px,9vw,44px);font-weight:400;line-height:1.15;text-shadow:0 3px 0 rgba(0,0,0,.18)}
+.sub{margin:0;font-size:clamp(18px,5.2vw,24px);line-height:1.35;opacity:.96}
+.small{font-size:16px;line-height:1.4;opacity:.92}
+.big{width:min(86vw,360px);min-height:88px;border-radius:28px;background:#ffe45c;color:var(--ink);font-size:clamp(28px,8vw,38px);box-shadow:0 8px 0 rgba(0,0,0,.22);padding:14px 18px;line-height:1.15}
+.big:active,.big.down{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.22)}
+.ghost{background:rgba(255,255,255,.22);color:#fff;border-radius:18px;font-size:19px;padding:10px 18px;min-height:46px}
+/* 번호 넣기 */
+#digits{display:flex;gap:10px}
+#digits b{width:60px;height:74px;border-radius:16px;background:#fff;color:var(--ink);font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:46px;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 0 rgba(0,0,0,.2)}
+#pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(84vw,330px)}
+#pad button{height:64px;border-radius:18px;background:rgba(255,255,255,.95);color:var(--ink);font-size:32px;box-shadow:0 5px 0 rgba(0,0,0,.2)}
+#pad button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+#pad .fn{background:rgba(255,255,255,.3);color:#fff;font-size:22px}
+/* 움직임 허용 */
+#permit-btn{width:min(78vw,300px);height:min(78vw,300px);border-radius:50%;background:#ffe45c;color:var(--ink);font-size:clamp(34px,10vw,46px);line-height:1.1;box-shadow:0 12px 0 rgba(0,0,0,.22),0 0 0 14px rgba(255,255,255,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;animation:pulse 1.6s ease-in-out infinite}
+#permit-btn span{font-size:64px;line-height:1}
+#permit-btn:active{transform:translateY(8px);box-shadow:0 4px 0 rgba(0,0,0,.22),0 0 0 14px rgba(255,255,255,.2)}
+@keyframes pulse{50%{box-shadow:0 12px 0 rgba(0,0,0,.22),0 0 0 26px rgba(255,255,255,.08)}}
+/* 누구 */
+#slots{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(84vw,340px)}
+#slots button{height:92px;border-radius:24px;font-size:44px;color:#fff;box-shadow:0 7px 0 rgba(0,0,0,.25);border:5px solid transparent;font-family:"Black Han Sans",sans-serif}
+#slots button.sel{border-color:#fff;transform:scale(1.05)}
+.row{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.seg{display:flex;background:rgba(0,0,0,.22);border-radius:18px;padding:4px}
+.seg button{background:transparent;border-radius:14px;padding:9px 16px;font-size:20px;min-height:46px}
+.seg button.sel{background:#fff;color:var(--ink)}
+/* 기준 자세 */
+#ring{width:210px;height:210px;position:relative}
+#ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+#ring circle{fill:none;stroke-width:16;stroke-linecap:round}
+#ring .bg{stroke:rgba(255,255,255,.25)}#ring .fg{stroke:#ffe45c;stroke-dasharray:565;stroke-dashoffset:565;transition:stroke-dashoffset .12s linear}
+#ring div{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:84px}
+/* 놀이 */
+#s-play{justify-content:flex-start;gap:10px;padding-top:6px}
+#turn{width:100%;border-radius:20px;background:rgba(0,0,0,.25);padding:8px 12px;font-size:clamp(22px,6.4vw,30px);line-height:1.2;flex:none}
+#turn.mine{background:#fff;color:var(--ink);animation:pop .35s}
+@keyframes pop{0%{transform:scale(.9)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
+#hint{font-size:clamp(20px,5.6vw,26px);line-height:1.35;min-height:2.7em;display:flex;align-items:center;justify-content:center;flex:none;padding:0 4px;white-space:pre-line}
+#btns{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;gap:12px}
+.gbtn{flex:1;min-height:0;width:100%;border-radius:36px;background:#ffe45c;color:var(--ink);box-shadow:0 10px 0 rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden;font-size:clamp(34px,10vw,48px);line-height:1.12;padding:10px}
+.gbtn small{font-size:clamp(18px,5vw,22px);opacity:.75}
+.gbtn.down{transform:translateY(7px);box-shadow:0 3px 0 rgba(0,0,0,.25);background:#fff3a0}
+.gbtn:disabled{background:rgba(255,255,255,.28);color:rgba(255,255,255,.9);box-shadow:none}
+.gbtn .meter{position:absolute;left:0;bottom:0;height:16px;width:0;background:linear-gradient(90deg,#27c46b,#ffb020,#ff4d5e);border-radius:0 10px 0 0;transition:width .06s linear}
+#free{flex:1;min-height:0;width:100%;border-radius:36px;border:4px dashed rgba(255,255,255,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:clamp(26px,7.5vw,34px);position:relative;overflow:hidden}
+#free span{font-size:88px;line-height:1}
+#free .meter{position:absolute;left:0;bottom:0;height:16px;width:0;background:linear-gradient(90deg,#27c46b,#ffb020,#ff4d5e);transition:width .06s linear}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:8}
+#flash.on{animation:flash .28s ease-out}
+@keyframes flash{0%{opacity:.75}100%{opacity:0}}
+#toast{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);z-index:20;background:rgba(22,35,58,.95);color:#fff;border-radius:22px;padding:14px 22px;font-size:clamp(28px,8.4vw,40px);max-width:92vw;text-align:center;line-height:1.25;box-shadow:0 7px 0 rgba(0,0,0,.22);white-space:nowrap;pointer-events:none}
+#toast.good{background:#27c46b}#toast.bad{background:#ff4d5e}
+/* 덮는 창 */
+#over{position:fixed;inset:0;z-index:30;background:rgba(22,35,58,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+#over .em{font-size:72px;line-height:1}
+#note{position:fixed;left:10px;right:10px;bottom:calc(22px + var(--sab));z-index:25;background:#fff;color:var(--ink);border-radius:18px;padding:12px 44px 12px 14px;font-size:17px;line-height:1.35;text-align:left;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+#note button{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:50%;background:#e8edf3;color:var(--ink);font-size:18px}
+@media (orientation:landscape) and (max-height:520px){
+  #s-play{flex-direction:row;flex-wrap:wrap;align-content:flex-start}
+  #turn{width:auto;flex:1}#hint{flex:2;min-height:0}#btns{flex-basis:100%;flex-direction:row}
+  #permit-btn{width:min(60vh,260px);height:min(60vh,260px)}#ring{width:150px;height:150px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <button class="chip" id="who-chip" type="button" aria-label="내 번호 바꾸기"><b>1P</b><span>바꾸기</span></button>
+    <div class="chip wait" id="link-chip"><i></i><span>이어지는 중</span></div>
+  </div>
+
+  <section class="scr" id="s-join">
+    <h1>방 번호를 눌러요</h1>
+    <p class="sub">패드 화면에 있는 숫자 4개</p>
+    <div id="digits"><b></b><b></b><b></b><b></b></div>
+    <div id="pad"></div>
+    <p class="small" id="join-msg"></p>
+  </section>
+
+  <section class="scr" id="s-permit">
+    <h1>폰이 리모컨이 돼요</h1>
+    <button id="permit-btn" type="button"><span>📱</span>움직임<br>허용</button>
+    <p class="sub">꼭 눌러야 흔드는 걸 알 수 있어요</p>
+    <p class="small" id="permit-msg"></p>
+    <button class="ghost" id="permit-skip" type="button" hidden>단추만으로 하기</button>
+  </section>
+
+  <section class="scr" id="s-who">
+    <h1>나는 몇 번?</h1>
+    <div id="slots"></div>
+    <div class="row">
+      <div class="seg" id="hand"><button type="button" data-v="R">오른손</button><button type="button" data-v="L">왼손</button></div>
+      <div class="seg" id="kid"><button type="button" data-v="1">어린이</button><button type="button" data-v="0">어른</button></div>
+    </div>
+    <p class="small">어린이는 살살 흔들어도 세게 나가요</p>
+    <button class="big" id="who-ok" type="button">좋아요!</button>
+  </section>
+
+  <section class="scr" id="s-cal">
+    <h1 id="cal-title">폰을 앞으로 들고<br>가만히!</h1>
+    <div id="ring"><svg viewBox="0 0 210 210"><circle class="bg" cx="105" cy="105" r="90"/><circle class="fg" cx="105" cy="105" r="90"/></svg><div id="cal-em">🤚</div></div>
+    <p class="sub" id="cal-sub">2초만 멈춰요</p>
+    <p class="small">⚠️ 폰을 꽉 쥐어요 · 둘레에 사람과 물건이 없는지 봐요</p>
+  </section>
+
+  <section class="scr" id="s-play">
+    <div id="turn">패드에서 게임을 골라요</div>
+    <div id="hint"></div>
+    <div id="btns"></div>
+  </section>
+</div>
+<div id="hz"></div>
+<div id="flash"></div>
+<div id="toast" hidden></div>
+<div id="note" hidden><span></span><button type="button" aria-label="닫기">✕</button></div>
+<div id="over" hidden>
+  <div class="em" id="over-em">📡</div>
+  <h1 id="over-title">다시 잇는 중…</h1>
+  <p class="sub" id="over-sub"></p>
+  <button class="big" id="over-retry" type="button" hidden>다시 잇기</button>
+  <button class="ghost" id="over-code" type="button" hidden>번호 다시 넣기</button>
+</div>
+
+<script type="module">
+import { RemotePhone, MotionSense, PhoneSensors, ScreenAwake, PLAYER_COLORS, isAppleTouch } from './remote.js';
+
+const $ = s => document.querySelector(s);
+const COLORS2 = ['#ff8a5c', '#5cc4ff', '#7be08f', '#ffd76a'];
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('mg.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('mg.' + k, JSON.stringify(v)); } catch (e) { /* 저장 못 해도 된다 */ } },
+};
+
+/* ───────── 상태 ───────── */
+const S = {
+  screen: '', code: '', permitted: false, motionOk: false, whoDone: store.get('whoDone', false),
+  ui: null, turn: null, down: null, barT0: 0, barPower: 0,
+};
+const phone = new RemotePhone();
+phone.profile.player = store.get('player', 0);
+phone.profile.hand = store.get('hand', 'R');
+phone.profile.kid = store.get('kid', false);
+const sense = new MotionSense({ kid: phone.profile.kid, detect: ['tilt'] });
+const sensors = new PhoneSensors(sense);
+const awake = new ScreenAwake();
+
+/* ───────── 작은 소리 · 떨림 ───────── */
+const Snd = {
+  ctx: null,
+  unlock() {
+    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { this.ctx = new AC(); } catch (e) { return; } }
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+  },
+  whoosh(p = 0.5) {
+    const c = this.ctx; if (!c || c.state !== 'running') return;
+    const t = c.currentTime, n = c.createBufferSource(), b = c.createBuffer(1, c.sampleRate * 0.4, c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const f = c.createBiquadFilter(), g = c.createGain();
+    n.buffer = b; f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(1400 + p * 2200, t + 0.12); f.frequency.exponentialRampToValueAtTime(400, t + 0.36);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25 + p * 0.3, t + 0.07); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+    n.connect(f); f.connect(g); g.connect(c.destination); n.start(t); n.stop(t + 0.4);
+  },
+  tick(freq = 880) {
+    const c = this.ctx; if (!c || c.state !== 'running') return;
+    const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.type = 'triangle'; o.frequency.value = freq; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.1);
+  },
+};
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { /* 아이폰은 없음 */ } };
+function flash() { const f = $('#flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
+let toastTimer = 0;
+function toast(text, kind, ms) { const t = $('#toast'); t.textContent = text; t.className = kind || ''; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms || 1600); }
+function note(text) { const n = $('#note'); n.querySelector('span').textContent = text; n.hidden = false; }
+$('#note button').addEventListener('click', () => { $('#note').hidden = true; });
+
+/* ───────── 화면 바꾸기 ───────── */
+function show(name) {
+  S.screen = name;
+  document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === 's-' + name));
+  $('#who-chip').hidden = name === 'join' || name === 'permit' || name === 'who';
+}
+function paintPlayer() {
+  const me = phone.profile.player || 1, p = S.turn && S.turn.share && S.turn.p ? S.turn.p : me;     // 폰을 돌려 쓸 때는 지금 차례인 사람 색으로
+  document.documentElement.style.setProperty('--c', PLAYER_COLORS[(p - 1) % 4]);
+  document.documentElement.style.setProperty('--c2', COLORS2[(p - 1) % 4]);
+  paintMe(me);
+}
+function paintMe(p) {
+  $('#who-chip b').textContent = p + 'P'; $('#who-chip b').style.background = PLAYER_COLORS[(p - 1) % 4];
+  document.querySelectorAll('#slots button').forEach(b => b.classList.toggle('sel', +b.dataset.p === p));
+  document.querySelectorAll('#hand button').forEach(b => b.classList.toggle('sel', b.dataset.v === phone.profile.hand));
+  document.querySelectorAll('#kid button').forEach(b => b.classList.toggle('sel', (b.dataset.v === '1') === !!phone.profile.kid));
+}
+function paintLink() {
+  const c = $('#link-chip'), st = phone.state;
+  c.className = 'chip ' + (st === 'open' ? 'ok' : st === 'failed' ? 'bad' : 'wait');
+  c.querySelector('span').textContent = st === 'open' ? S.code + (phone.rtt != null ? ' · ' + phone.rtt + 'ms' : ' · 이어짐') : st === 'failed' ? '끊김' : st === 'idle' ? '번호 없음' : '이어지는 중';
+}
+function next() {      // 지금 할 일로 가기
+  if (!S.code) return show('join');
+  if (!S.permitted) return show('permit');
+  if (!S.whoDone) return show('who');
+  if (S.motionOk && !sense.calibrated) return startCal();
+  show('play'); renderPlay();
+}
+
+/* ───────── 1. 방 번호 ───────── */
+const pad = $('#pad');
+['1', '2', '3', '4', '5', '6', '7', '8', '9', '지움', '0', '←'].forEach(k => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = k; if (k === '지움' || k === '←') b.className = 'fn';
+  b.addEventListener('click', () => { Snd.unlock(); Snd.tick(k === '←' || k === '지움' ? 440 : 880); typeDigit(k); });
+  pad.appendChild(b);
+});
+let typed = '';
+function typeDigit(k) {
+  if (k === '지움') typed = ''; else if (k === '←') typed = typed.slice(0, -1); else if (typed.length < 4) typed += k;
+  paintDigits();
+  if (typed.length === 4) joinRoom(typed);
+}
+function paintDigits() { document.querySelectorAll('#digits b').forEach((b, i) => { b.textContent = typed[i] || ''; }); }
+function joinRoom(code) {
+  S.code = code; typed = code; paintDigits();
+  try { history.replaceState(null, '', '#' + code); } catch (e) { /* 주소를 못 바꿔도 된다 */ }
+  $('#join-msg').textContent = '';
+  phone.join(code);
+  next();
+}
+
+/* ───────── 2. 움직임 허용 ───────── */
+$('#permit-btn').addEventListener('click', async () => {
+  Snd.unlock();
+  const ask = PhoneSensors.requestPermission();       // 누른 그 순간에 불러야 아이폰이 물어본다
+  awake.on().then(ok => { if (!ok) note('화면이 꺼지면 리모컨이 멈춰요. 설정 → 디스플레이 및 밝기 → 자동 잠금 → ‘안 함’ 으로 바꿔 주세요.'); });
+  const res = await ask;
+  if (res === 'granted') {
+    sensors.start();
+    S.permitted = true;
+    $('#permit-msg').textContent = '움직임을 읽는 중…';
+    const n0 = sensors.count;
+    setTimeout(() => {
+      S.motionOk = sensors.count > n0;
+      phone.setProfile({ motion: S.motionOk });
+      if (!S.motionOk) toast('이 기기는 움직임을 못 읽어요. 단추로 해요', 'bad', 2600);
+      next();
+    }, 700);
+  } else {
+    const why = res === 'insecure' ? '주소가 https 로 시작해야 움직임을 읽을 수 있어요.' : res === 'unsupported' ? '이 기기는 움직임 센서가 없어요.'
+      : (isAppleTouch() ? '허용이 안 됐어요. 사파리를 완전히 닫았다가 다시 열고 «허용»을 눌러 주세요.' : '허용이 안 됐어요. 한 번 더 눌러 주세요.');
+    $('#permit-msg').textContent = why;
+    $('#permit-skip').hidden = false;
+  }
+});
+$('#permit-skip').addEventListener('click', () => { Snd.unlock(); S.permitted = true; S.motionOk = false; phone.setProfile({ motion: false }); next(); });
+
+/* ───────── 3. 나는 몇 번 ───────── */
+const slots = $('#slots');
+for (let p = 1; p <= 4; p++) {
+  const b = document.createElement('button'); b.type = 'button'; b.dataset.p = p; b.textContent = p + 'P'; b.style.background = PLAYER_COLORS[p - 1];
+  b.addEventListener('click', () => { Snd.tick(660 + p * 110); setProfile({ player: p }); });
+  slots.appendChild(b);
+}
+document.querySelectorAll('#hand button').forEach(b => b.addEventListener('click', () => { Snd.tick(); setProfile({ hand: b.dataset.v }); }));
+document.querySelectorAll('#kid button').forEach(b => b.addEventListener('click', () => { Snd.tick(); setProfile({ kid: b.dataset.v === '1' }); }));
+function setProfile(p) {
+  phone.setProfile(p);
+  if (p.player) store.set('player', p.player);
+  if (p.hand) store.set('hand', p.hand);
+  if (p.kid != null) { store.set('kid', p.kid); sense.setKid(p.kid); }
+  paintPlayer();
+}
+$('#who-ok').addEventListener('click', () => { Snd.tick(1046); S.whoDone = true; store.set('whoDone', true); if (!phone.profile.player) setProfile({ player: 1 }); next(); });
+$('#who-chip').addEventListener('click', () => { Snd.tick(); show('who'); });
+
+/* ───────── 4. 기준 자세 ───────── */
+function startCal() {
+  show('cal');
+  $('#cal-title').innerHTML = '폰을 앞으로 들고<br>가만히!'; $('#cal-sub').textContent = '2초만 멈춰요'; $('#cal-em').textContent = '🤚';
+  setRing(0);
+  sense.startCalibration();
+}
+function setRing(p) { $('#ring .fg').style.strokeDashoffset = String(565 * (1 - p)); }
+
+/* ───────── 5. 놀이 화면 ───────── */
+function renderPlay() {
+  const ui = S.ui, turn = S.turn, mine = !turn || turn.mine !== false;
+  const tEl = $('#turn');
+  if (phone.state !== 'open') { tEl.textContent = '패드에 이어지는 중…'; tEl.className = ''; }
+  else if (!ui) { tEl.textContent = '패드에서 게임을 골라요'; tEl.className = ''; }
+  else if (turn && turn.p != null) {
+    if (turn.share) { tEl.textContent = (turn.label || turn.p + 'P') + ' 차례! 폰을 넘겨요'; tEl.className = 'mine'; }
+    else if (mine) { tEl.textContent = '내 차례!'; tEl.className = 'mine'; }
+    else { tEl.textContent = (turn.label || turn.p + 'P') + ' 차례 · 기다려요'; tEl.className = ''; }
+  } else { tEl.textContent = (ui && ui.title) || '같이 해요!'; tEl.className = 'mine'; }
+  const box = $('#btns'), list = (ui && ui.buttons) || [];
+  const byBtn = !!ui && !list.length && !S.motionOk && S.permitted && (ui.detect || []).includes('swing');     // 움직임을 못 읽는 폰: 단추로 휘두른다
+  $('#hint').textContent = ui ? (mine ? (byBtn ? (ui.hintNoMotion || '단추를 눌러서 휘둘러요') : (ui.hint || '')) : (ui.wait || '조금만 기다려요')) : '';
+  const key = JSON.stringify(list) + '|' + mine + '|' + (ui ? ui.rev : 0) + '|' + S.motionOk;
+  if (box.dataset.key === key) return;
+  box.dataset.key = key; box.textContent = '';
+  if (!ui) return;
+  if (byBtn) {      // 움직임을 못 읽는 기기: 단추로 휘두른다
+    const row = document.createElement('div'); row.style.cssText = 'flex:1;min-height:0;display:flex;gap:12px';
+    for (const [dir, label] of [['left', '◀ 왼쪽'], ['right', '오른쪽 ▶']]) {
+      const el = document.createElement('button'); el.type = 'button'; el.className = 'gbtn'; el.disabled = !mine; el.style.fontSize = 'clamp(24px,7vw,34px)';
+      el.innerHTML = '<div>' + label + '</div><small>눌러서 휘두르기</small>';
+      el.addEventListener('pointerdown', e => { e.preventDefault(); Snd.unlock(); el.classList.add('down'); phone.sendEvent('swing', { dir, yaw: dir === 'left' ? 1 : -1, power: 0.6, g: 0, a: 0, noMotion: true }); Snd.whoosh(0.5); flash(); buzz(25); });
+      const up = () => el.classList.remove('down'); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+      row.appendChild(el);
+    }
+    box.appendChild(row);
+    return;
+  }
+  if (!list.length) {                       // 단추 없는 게임: 그냥 휘두른다
+    const f = document.createElement('div'); f.id = 'free';
+    f.innerHTML = '<span>' + (ui.icon || '🏓') + '</span><div>' + (mine ? (ui.free || '폰을 휘둘러요!') : '기다려요') + '</div><div class="meter"></div>';
+    box.appendChild(f);
+    return;
+  }
+  for (const b of list) {
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'gbtn'; el.dataset.id = b.id; el.disabled = !mine || !!b.disabled;
+    if (b.color) el.style.background = b.color;
+    el.innerHTML = '<div>' + esc(b.label || '') + '</div>' + (b.sub ? '<small>' + esc(b.sub) + '</small>' : '') + '<div class="meter"></div>';
+    el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (x) { /* 없어도 됨 */ } btnDown(b.id, el); });
+    const up = e => { e.preventDefault(); btnUp(b.id, el); };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    box.appendChild(el);
+  }
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function btnDown(id, el) {
+  if (S.down) return;
+  Snd.unlock();
+  S.down = { id, el, t0: performance.now() };
+  if (el) el.classList.add('down');
+  buzz(12);
+  if (S.motionOk) sense.press(id, performance.now());
+  else { S.barT0 = performance.now(); phone.sendEvent('press', { id }); }
+}
+function btnUp(id, el) {
+  const d = S.down; if (!d || d.id !== id) return;
+  S.down = null;
+  if (d.el) d.el.classList.remove('down');
+  if (S.motionOk) sense.release(id, performance.now());
+  else {            // 움직임을 못 읽는 기기: 누르고 있는 동안 오르내리는 막대로 세기를 정한다
+    const p = S.barPower;
+    phone.sendEvent('release', { id, held: Math.round(performance.now() - d.t0), power: Math.round(p * 100) / 100, weak: p < 0.08, twist: 0, g: 0, a: 0, noMotion: true });
+    if (p >= 0.08) { Snd.whoosh(p); flash(); }
+  }
+}
+function meterLoop() {
+  requestAnimationFrame(meterLoop);
+  let w = 0;
+  if (S.motionOk) w = Math.min(1, sense.gm / 700);
+  else if (S.down) { const x = ((performance.now() - S.barT0) / 1100) % 2; S.barPower = x < 1 ? x : 2 - x; w = S.barPower; }
+  const m = S.down && S.down.el ? S.down.el.querySelector('.meter') : document.querySelector('#free .meter');
+  if (m) m.style.width = (w * 100).toFixed(0) + '%';
+  const now = performance.now();
+  if (now - (meterLoop.t || 0) > 500) {
+    meterLoop.t = now;
+    if (S.permitted && !S.motionOk && sensors.running && sensors.count > 20 && !S.down) { S.motionOk = true; phone.setProfile({ motion: true }); toast('움직임을 읽기 시작했어요!', 'good', 1600); next(); }   // 센서가 늦게 켜지는 기기
+    $('#hz').textContent = sensors.running ? (sensors.count ? '센서 ' + Math.round(sense.hzReported || sense.hzMeasured) + 'Hz · 잰 값 ' + sense.hzMeasured.toFixed(1) + 'Hz' + (sense.hasGyro ? (sense.gyroMap ? ' · 축 맞춤 ' + sense.gyroMap : '') : ' · 자이로 없음') : '센서 값 없음') : '';
+  }
+}
+requestAnimationFrame(meterLoop);
+
+/* ───────── 움직임 사건 → 패드로 ───────── */
+sense.onEvent = (name, data, t) => {
+  if (name === 'gyromap') return;                           // 회전 값 축을 스스로 맞춤(구석 글에만 보인다)
+  if (name === 'calprogress') { setRing(data.p); $('#cal-sub').textContent = data.still ? '좋아요, 그대로!' : '가만히, 가만히~'; return; }
+  if (name === 'calibrated') {
+    $('#cal-title').textContent = '준비 끝!'; $('#cal-em').textContent = '👍'; setRing(1);
+    phone.setProfile({ cal: true, hz: Math.round(sense.hzMeasured) });
+    Snd.tick(1318); buzz(40);
+    setTimeout(() => { if (S.screen === 'cal') next(); }, 500);
+    return;
+  }
+  if (S.screen !== 'play') return;                         // 준비 화면에서는 안 보낸다
+  phone.sendEvent(name, data, t);
+  if (name === 'release') { if (data.weak) { toast('더 세게!', 'bad', 1100); buzz([30, 40, 30]); } else { Snd.whoosh(data.power); flash(); buzz(40); } }
+  else if (name === 'swing') { Snd.whoosh(data.power); flash(); buzz(25); }
+  else if (name === 'lift') { Snd.tick(1046); buzz(15); }
+};
+sense.onRaw = (data, t) => { if (S.screen === 'play') phone.sendRaw(data, t); };
+
+/* ───────── 패드에서 오는 것 ───────── */
+phone.on('state', st => {
+  if (st === 'open' && !S.openMs) S.openMs = Math.round(performance.now());
+  paintLink();
+  const over = $('#over');
+  if (st === 'retrying' && S.screen !== 'join') {
+    over.hidden = false; $('#over-em').textContent = '📡'; $('#over-title').textContent = '다시 잇는 중…';
+    $('#over-sub').textContent = (S.navWait ? '패드가 게임을 바꾸고 있어요 · ' : '') + phone.tries + ' / 3';
+    $('#over-retry').hidden = true; $('#over-code').hidden = true;
+  } else if (st === 'failed') {
+    over.hidden = false; $('#over-em').textContent = '😢'; $('#over-title').textContent = '이어지지 않아요';
+    $('#over-sub').textContent = phone.lastError === 'peer-unavailable' ? '방 ' + S.code + ' 을 못 찾았어요. 패드 화면의 번호를 봐요.' : '와이파이를 확인하고 다시 눌러요.';
+    $('#over-retry').hidden = false; $('#over-code').hidden = false;
+  } else { over.hidden = true; if (st === 'open') S.navWait = false; }
+  if (S.screen === 'play') renderPlay();
+});
+$('#over-retry').addEventListener('click', () => { Snd.unlock(); phone.retry(); });
+$('#over-code').addEventListener('click', () => { phone.leave(); S.code = ''; typed = ''; paintDigits(); $('#over').hidden = true; show('join'); });
+phone.on('nav', () => { S.navWait = true; });
+phone.on('full', () => { $('#over').hidden = false; $('#over-em').textContent = '🙅'; $('#over-title').textContent = '자리가 꽉 찼어요'; $('#over-sub').textContent = '폰은 8대까지 이어져요.'; $('#over-code').hidden = false; });
+phone.on('ping', () => paintLink());
+phone.on('welcome', m => { store.set('player', m.player); paintPlayer(); paintLink(); phone.setProfile({ cal: sense.calibrated, hz: Math.round(sense.hzMeasured), motion: S.permitted ? S.motionOk : true }); });
+phone.on('ui', m => {
+  S.ui = m;
+  sense.setDetect(m.detect || []);
+  sense.stream = !!m.stream;
+  if (m.recal && S.motionOk) { startCal(); return; }
+  if (S.screen === 'play') renderPlay();
+});
+phone.on('turn', m => {
+  const was = S.turn && S.turn.mine !== false && S.turn.p === m.p;
+  S.turn = m; paintPlayer();
+  if (S.screen === 'play') { renderPlay(); if (m.p != null && m.mine && !was) { buzz([40, 60, 40]); Snd.tick(988); } }
+});
+phone.on('say', m => { toast(m.text, m.kind, m.ms); if (m.vib) buzz(m.vib); });
+
+/* ───────── 화면이 움직이지 않게 ───────── */
+['touchmove', 'gesturestart', 'contextmenu', 'dblclick'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+
+/* ───────── 시작 ───────── */
+paintPlayer(); paintLink();
+const hashCode = (location.hash || '').replace(/\D/g, '').slice(0, 4);
+if (hashCode.length === 4) joinRoom(hashCode); else show('join');
+
+/* 시험용: 가짜 센서 · 자동 플레이가 쓰는 문 */
+window.__ctl = {
+  phone, sense, sensors, S,
+  state: () => ({ screen: S.screen, link: phone.state, code: S.code, player: phone.profile.player, cal: sense.calibrated, motion: S.motionOk, hz: sense.hzMeasured, hzReported: sense.hzReported, ui: S.ui, turn: S.turn, rtt: phone.rtt, tilt: sense.tilt, sign: sense.accSign, tries: phone.tries, openMs: S.openMs || 0 }),
+  press: id => { const el = document.querySelector('.gbtn[data-id="' + id + '"]'); if (el && !el.disabled) btnDown(id, el); return !!(el && !el.disabled); },
+  release: id => { const el = document.querySelector('.gbtn[data-id="' + id + '"]'); btnUp(id, el); },
+};
+</script>
+</body>
+</html>
