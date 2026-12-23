@@ -92,6 +92,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .seg button{flex:1;min-height:58px;border-radius:18px;background:#fff;font-size:clamp(19px,2.2vw,27px);box-shadow:0 5px 0 rgba(22,35,58,.16);padding:6px 10px;white-space:nowrap}
 .seg button.sel{background:var(--yel);box-shadow:0 5px 0 #c99a00}
 .seg button small{display:block;font-size:.62em;color:#4a5a70;line-height:1.1}
+#m-move{flex-wrap:nowrap}#m-move button{font-size:clamp(16px,1.7vw,22px);padding:6px 4px;min-width:0}
 .acts{display:flex;gap:12px;margin-top:clamp(10px,1.6vw,18px);align-items:stretch}
 .go{flex:1;min-height:78px;border-radius:26px;background:#27c46b;color:#fff;font-size:clamp(30px,3.6vw,44px);box-shadow:0 8px 0 #158a45;font-family:"Black Han Sans",sans-serif}
 .go:active,.btn2:active,.seg button:active{transform:translateY(4px)}
@@ -157,7 +158,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
         <div class="box"><h2>컴퓨터는 얼마나 잘할까요?</h2>
           <div class="seg" id="m-level"><button type="button" data-v="easy">쉬움</button><button type="button" data-v="normal">보통</button><button type="button" data-v="hard">어려움</button></div></div>
         <div class="box"><h2>선수 움직이기</h2>
-          <div class="seg" id="m-move"><button type="button" data-v="semi">반자동<small>기울이면 빨라요</small></button><button type="button" data-v="auto">자동 이동<small>어린이 · 처음</small></button><button type="button" data-v="tilt">기울여서만<small>내 손으로 다</small></button></div></div>
+          <div class="seg" id="m-move"><button type="button" data-v="semi">반자동<small>기울이면 빨라요</small></button><button type="button" data-v="auto">자동 이동<small>어린이 · 처음</small></button><button type="button" data-v="tilt">기울여서만<small>내 손으로 다</small></button><button type="button" data-v="cam">카메라<small>몸으로 움직여요</small></button></div></div>
         <div class="box"><h2>얼마나 할까요?</h2>
           <div class="seg" id="m-games"><button type="button" data-v="1">짧게<small>1게임</small></button><button type="button" data-v="3">조금 길게<small>3게임(2번 먼저)</small></button></div></div>
       </div>
@@ -196,6 +197,7 @@ import { Athlete } from '../shared/people.js';
 import { buildCourt } from './court.js';
 import { loadCast, Player, LOOKS } from './player.js';
 import { TennisCrowd, Umpire } from './crowd.js';
+import { BodyCam } from './bodycam.js';
 import { Post } from './post.js';
 import { Samples } from './sfx.js';
 
@@ -208,7 +210,7 @@ const CPU_COLORS = ['#8a5cff', '#ff8a3c'], TEAM_NAME = ['우리 팀', '컴퓨터
 /* 난이도: 칠 때의 여유(win) · 대충 맞췄을 때 실수할 가능성(fault) — 선수는 저절로 뛰어가니 «때 맞추기»가 실력이다 */
 const LEVEL_HUMAN = { easy: { win: 1.0, fault: { ok: 0, good: 0 } }, normal: { win: 0.9, fault: { ok: 0.18, good: 0 } }, hard: { win: 0.78, fault: { ok: 0.45, good: 0.12 } } };
 
-await loadFonts('흔들흔들 컵 나이스 샷 파이팅 신나게 휘둘러요 우리 가족 최고 테니스 시작 나 컴퓨터 팀 아웃 네트 에이스 포인트 아깝다 게임 승리 경기 끝 1P 2P 완벽 좋아 빨라 늦어 헛스윙 회전 걸기 깎아 치기 로브 스매시 대각선 직선 정확도 서브');      // 전광판 · 현수막에 쓸 글자의 글꼴을 미리 받는다
+await loadFonts('흔들흔들 컵 나이스 샷 파이팅 신나게 휘둘러요 우리 가족 최고 테니스 시작 나 컴퓨터 팀 아웃 네트 에이스 포인트 아깝다 게임 승리 경기 끝 1P 2P 완벽 좋아 빨라 늦어 헛스윙 회전 걸기 깎아 치기 로브 스매시 대각선 직선 정확도 서브 자리 바뀜');      // 전광판 · 현수막에 쓸 글자의 글꼴을 미리 받는다
 let stage;
 try { stage = new Stage($('#gl'), { quality: clamp(+(QS.get('q') || 0), 0, 3), exposure: 0.95, external: true }); }
 catch (e) { $('#load').innerHTML = '<span>😢</span>이 기기에서는 3D 화면을 열 수 없어요'; throw e; }
@@ -219,9 +221,11 @@ const sound = new Sound(); sound.on = store.get('snd', true); sound.musicOn = st
 const sfx = new Samples(sound);
 const confetti = new Confetti();
 const remote = new RemoteHost({ game: 'tennis', maxPlayers: 4 });
+/* 카메라(몸으로) — 큰 화면 기기 카메라로 서 있는 자리를 읽는다(4판 · bodycam.js). 영상은 이 기기 안에서만 */
+const body = new BodyCam({ colors: [PLAYER_COLORS[0], PLAYER_COLORS[1]], onEvent: (k, i) => bodyEvent(k, i) });
 const gov = new Governor(lv => { applyQuality(lv); toast('화면을 조금 가볍게 바꿨어요'); });
 gov.level = stage.q;
-function applyQuality(lv) { stage.setQuality(lv); post.setQuality(stage.q); C.setShadow(stage.q); confetti.max = stage.Q.fx > 0.5 ? 260 : 110; C.setCrowdQuality(stage.q, stage.Q.fx); fit(true); }
+function applyQuality(lv) { stage.setQuality(lv); post.setQuality(stage.q); C.setShadow(stage.q); confetti.max = stage.Q.fx > 0.5 ? 260 : 110; C.setCrowdQuality(stage.q, stage.Q.fx); body.every = stage.q >= 2 ? 100 : 66; fit(true); }
 post.setQuality(stage.q); C.setShadow(stage.q);
 $('#load').lastChild.textContent = '선수들 몸 푸는 중…';
 let CAST = null;
@@ -256,16 +260,16 @@ const gradeKey = j => (j.grade === 'ok' ? (j.early ? 'early' : 'late') : j.grade
 const UI_SERVE = { title: '테니스', hint: '서브! 폰을 위로 번쩍 들었다가\n아래로 내려쳐요', hintNoMotion: '서브! 아무 단추나 누르면\n공을 넣어요', buttons: [], icon: '☝️', free: '위로 번쩍 → 아래로 휙!', detect: ['swing', 'lift', 'dip'], stream: false };
 const UI_MENU = { title: '테니스', hint: '패드에서 «시작!»을 눌러요', buttons: [], icon: '🎾', free: '곧 시작해요', detect: [], stream: false };
 function uiRally(p) {
-  const tilt = !!p && humanMove(p) !== 'auto';
+  const tilt = !!p && humanMove(p) !== 'auto', camMove = SET.move === 'cam' && body.on;
   return { title: '테니스', buttons: [], icon: '🎾', detect: ['swing'], stream: tilt, tiltPad: tilt,
-    hint: tilt ? '기울여 움직여요 · 휘둘러 쳐요' : '휘둘러 쳐요!\n선수는 저절로 뛰어요',
+    hint: camMove ? '몸으로 움직여요 · 휘둘러 쳐요' : tilt ? '기울여 움직여요 · 휘둘러 쳐요' : '휘둘러 쳐요!\n선수는 저절로 뛰어요',
     hintNoMotion: '공이 동그라미에 닿을 때\n단추를 눌러요!', free: tilt ? '기울이면 뛰어요 · 휘둘러요!' : '휘둘러요!' };
 }
 
 /* ───────────── 놀이 상태 ───────────── */
 const SET = { mode: store.get('ten.mode', 'single'), level: store.get('ten.level', 'easy'), games: store.get('ten.games', 1), move: store.get('ten.move', 'semi') };
 if (!['single', 'versus', 'double'].includes(SET.mode)) SET.mode = 'single';
-if (!['semi', 'auto', 'tilt'].includes(SET.move)) SET.move = 'semi';
+if (!['semi', 'auto', 'tilt', 'cam'].includes(SET.move)) SET.move = 'semi';
 const G = {
   state: 'menu',          // menu | intro | serve | toss | rally | point | end
   st: 0, t: 0, fast: 1, timeScale: 1, slow: 0, zoom: 0, zoomP: null, paused: false, auto: false, rnd: Math.random,
@@ -287,8 +291,37 @@ function humanNow(p) {
 }
 const phoneNo = p => (G.versus ? p.team + 1 : p.idx + 1);
 const pName = p => (G.versus ? phoneNo(p) + 'P' : G.doubles ? phoneNo(p) + 'P' : '나');
-/* 움직이기: auto = 저절로 · semi = 공 쪽으로 천천히 + 기울이면 빨라짐(기본) · tilt = 기울여서만. 어린이는 «반자동»이면 저절로 */
-function humanMove(p) { if (G.auto && !G.keepMove) return 'auto'; if (p.kid && SET.move === 'semi') return 'auto'; return SET.move; }
+/* 움직이기: auto = 저절로 · semi = 공 쪽으로 천천히 + 기울이면 빨라짐(기본) · tilt = 기울여서만 · cam = 카메라로 몸 자리(안 보이면 반자동). 어린이는 «반자동»이면 저절로 */
+function humanMove(p) {
+  if (G.auto && !G.keepMove) return 'auto';
+  if (SET.move === 'cam') return bodyOk(p) ? 'cam' : 'semi';
+  if (p.kid && SET.move === 'semi') return 'auto'; return SET.move;
+}
+/* 카메라 속 사람 ↔ 선수: 1P = 가까운 선수(겨루기 · 혼자) · 2P = 먼 선수(겨루기) 또는 오른쪽 짝꿍(한 팀) */
+function bodySlot(p) {
+  if (!p) return -1;
+  if (G.versus) return p.team === 0 ? 0 : (body.n > 1 ? 1 : -1);
+  if (p.team !== 0) return -1;
+  if (G.doubles) return p.idx < body.n ? p.idx : -1;
+  return p === G.near[0] ? 0 : -1;
+}
+function bodyOk(p) { const i = bodySlot(p), s = i >= 0 && body.on ? body.slot(i) : null; return !!(s && s.ok); }
+const bodyCount = () => (G.versus ? (humanNow(G.far[0]) ? 2 : 1) : G.doubles ? (humanNow(G.near[1]) ? 2 : 1) : 1);
+async function startBody() {
+  try { await body.open(bodyCount()); if (G.score) sendUIs(); }
+  catch (e) { bodyOff(e.message); }
+}
+function bodyOff(why) { body.close(); SET.move = 'semi'; store.set('ten.move', 'semi'); paintMenu(); toast(why + ' «기울여 이동(반자동)»으로 바꿨어요', 3000); if (G.score) sendUIs(); }
+function bodyEvent(k, i) {
+  const who = body.n > 1 && i >= 0 ? (i + 1) + 'P ' : '';
+  if (k === 'ready') toast(who + '준비 끝! 이제 몸으로 움직여요', 1600);
+  else if (k === 'lost') toast(who + '몸이 안 보여서 «기울여 이동»으로 바꿨어요', 2400);
+  else if (k === 'back') toast(who + '다시 몸으로 움직여요', 1500);
+  else if (k === 'none') toast('카메라에 몸이 안 보여서 «기울여 이동»으로 해요 · 앞에 서면 몸으로 바뀌어요', 3000);
+  else if (k === 'swap') bigText('자리 바뀜!', { style: 'blue', size: 'mid', ms: 1600, rays: false, sub: '1P · 2P 가 자리를 바꿨어요 — 그대로 따라가요', up: '6vh' });
+  else if (k === 'fail') bodyOff('몸 인식이 멈춰서');
+  if (G.score && (k === 'lost' || k === 'back' || k === 'ready')) sendUIs();
+}
 
 /* ───────────── 선수 만들기 ───────────── */
 function makeFig(o) {
@@ -384,6 +417,7 @@ function showMenu() {
   setState('menu'); clearBig(); confetti.clear(); G.score = null; G.ball.live = false; G.receiver = null; G.contact = null; G.slow = 0; G.zoom = 0;
   $('#hud').hidden = true; $('#end').hidden = true; $('#menu').hidden = false;
   G.doubles = false; G.versus = false; makePlayers();
+  body.close();                                                             // 메뉴에서는 카메라를 끈다
   C.board.set({ msg: '테니스!' });
   remote.setTurn(null); remote.setUI(UI_MENU); remote.setUI(null, 1); remote.setUI(null, 2);
   sfx.crowd(true, 0.12);
@@ -405,6 +439,7 @@ function startMatch(o = {}) {
   const modeName = G.versus ? '1P vs 2P' : G.doubles ? '둘이 한 팀' : '나 vs 컴퓨터';
   bigText('테니스 시작!', { style: 'green', size: 'mid', ms: 1500, sub: modeName + ' · ' + (SET.games === 1 ? '1게임' : '3게임'), up: '6vh' });
   if (G.versus && !humanNow(G.far[0])) setTimeout(() => toast('2P 폰이 없어서 컴퓨터가 대신해요', 2400), 1600);
+  if (SET.move === 'cam') startBody(); else body.close();
   C.cheer(0.6);
 }
 
@@ -667,6 +702,7 @@ function keyTilt(p) {
 }
 /* 기울기 → 움직일 방향(화면 기준: 오른쪽 = +x, 앞 = 네트 쪽). 5° 안은 가만히, 24° 면 가장 빠르게 */
 const TILT_DEAD = 5, TILT_FULL = 24;
+const BODY_X = 1.5, BODY_Z = 11;
 function tiltVec(p) {
   let x = 0, f = 0;
   const T = p.tilt, now = performance.now();
@@ -680,9 +716,19 @@ function tiltVec(p) {
 }
 function moveStep(p, sdt) {
   const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz);
-  const mm = humanNow(p) ? humanMove(p) : 'auto';
+  let mm = humanNow(p) ? humanMove(p) : 'auto';
+  if (mm === 'cam' && G.state !== 'rally') mm = 'auto';                    // 카메라: 서브 · 점수 사이에는 게임이 자리를 잡아 준다
   let vx = 0, vz = 0;
   if (mm === 'auto') { const s = Math.min(p.vmax, d / Math.max(sdt, 1e-4) * 0.35, d * 9); if (d > 0.01) { vx = dx / d * s; vz = dz / d * s; } }
+  else if (mm === 'cam') {
+    // 몸 자리 → 코트 자리: 옆으로 어깨 폭 하나 = BODY_X m · 앞으로 한 걸음(크기 ×1.3 → ln 0.27) ≈ 3m. 기준(가운데 2초)이 그 선수 제자리
+    const s = body.slot(bodySlot(p)), cx = p.hx + s.u * BODY_X, cz = p.hz + (p.team === 0 ? -1 : 1) * s.l * BODY_Z;
+    const ex = cx - p.x, ez = cz - p.z, e = Math.hypot(ex, ez), sp2 = Math.min(p.vmax, e * 6);
+    if (e > 0.02) { vx = ex / e * sp2; vz = ez / e * sp2; }
+    if (G.receiver === p && G.contact && d < 1.2 && d > 0.02) { const s2 = Math.min(1.8, d * 4); vx += dx / d * s2; vz += dz / d * s2; }      // 공 앞까지 다 와서는 살짝 끌어 준다(기울여서만과 같은 도움)
+    const v = Math.hypot(vx, vz); if (v > p.vmax) { vx *= p.vmax / v; vz *= p.vmax / v; }
+    p.body = { x: +cx.toFixed(2), z: +cz.toFixed(2) };
+  }
   else {
     const tv = tiltVec(p);
     if (mm === 'semi' && d > 0.02) { const s = Math.min(p.vmax * 0.45, d * 4); vx = dx / d * s; vz = dz / d * s; }
@@ -726,7 +772,7 @@ function endPoint(team, why) {
   prompt('');
 }
 function endMatch() {
-  setState('end');
+  setState('end'); body.close();
   const s = G.score, win = s.winner === 0, names = teamNames(), cols = teamCols();
   $('#end-title').textContent = G.versus ? '🏆 ' + names[s.winner] + ' 승리!' : win ? '🏆 이겼다!' : '아쉬워요!';
   $('#end-lead').textContent = G.versus ? '멋진 승부였어요! 한 판 더?' : win ? (G.doubles ? '둘이 손발이 척척 맞았어요!' : '정말 잘했어요!') : '한 판 더 하면 이길 수 있어요!';
@@ -886,6 +932,7 @@ function frame(now) {
   const rdt = Math.min(0.05, (now - last) / 1000); gov.tick(now - last); last = now; frames++;
   fit(false);
   if (G.burn) { const t = performance.now(); while (performance.now() - t < G.burn) { /* 시험용: 일부러 느리게 */ } }
+  if (body.on) body.tick(now);
   if (!G.paused) update(rdt);
   post.render(rdt);
 }
@@ -931,6 +978,8 @@ window.__debug = {
   setFast: k => { G.fast = k; },
   burn: ms => { G.burn = ms; },
   quality: q => applyQuality(q),
+  bodyCam: body,
+  body: () => Object.assign(body.debug(), { move: SET.move, pl: G.players.map(p => ({ team: p.team, idx: p.idx, mm: humanNow(p) ? humanMove(p) : 'cpu', x: +p.x.toFixed(2), z: +p.z.toFixed(2), hx: p.hx, hz: +p.hz.toFixed(2), tgt: p.body || null })) }),
   techOf: (e, y) => techOf(e, y),
   judge: () => { const el = $('#judge'); return el.className.includes('on') ? el.querySelector('b').textContent + ' ' + el.querySelector('small').textContent : ''; },
   endText: () => $('#end-title').textContent + ' | ' + $('#stats').textContent,
