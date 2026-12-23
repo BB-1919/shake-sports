@@ -195,6 +195,7 @@ import { SPORTS, Ball, planShot, planNetFault, judgeTiming, inCourt, TennisScore
 import { Athlete } from '../shared/people.js';
 import { buildCourt } from './court.js';
 import { loadCast, Player, LOOKS } from './player.js';
+import { TennisCrowd, Umpire } from './crowd.js';
 import { Post } from './post.js';
 import { Samples } from './sfx.js';
 
@@ -220,13 +221,19 @@ const confetti = new Confetti();
 const remote = new RemoteHost({ game: 'tennis', maxPlayers: 4 });
 const gov = new Governor(lv => { applyQuality(lv); toast('화면을 조금 가볍게 바꿨어요'); });
 gov.level = stage.q;
-function applyQuality(lv) { stage.setQuality(lv); post.setQuality(stage.q); C.setShadow(stage.q); confetti.max = stage.Q.fx > 0.5 ? 260 : 110; for (const cr of C.crowds) cr.every = stage.Q.fx > 0.5 ? 2 : 5; fit(true); }
+function applyQuality(lv) { stage.setQuality(lv); post.setQuality(stage.q); C.setShadow(stage.q); confetti.max = stage.Q.fx > 0.5 ? 260 : 110; C.setCrowdQuality(stage.q, stage.Q.fx); fit(true); }
 post.setQuality(stage.q); C.setShadow(stage.q);
 $('#load').lastChild.textContent = '선수들 몸 푸는 중…';
 let CAST = null;
 try { CAST = await Promise.race([loadCast(), new Promise((_, rej) => setTimeout(() => rej(new Error('시간 초과')), 25000))]); }
 catch (e) { console.warn('선수 모형을 못 받아 옛 선수로 대신해요', e); CAST = null; }
 await Promise.race([C.ready, new Promise(r => setTimeout(r, 8000))]);
+/* 관중 · 심판: 선수 모형으로 만든 사람(못 받으면 옛 관중) */
+try {
+  if (!CAST) throw new Error('선수 모형 없음');
+  const us = C.umpireSeat;
+  C.setCrowd(new TennisCrowd(stage, CAST, C.seats, camera), new Umpire(CAST, new THREE.Vector3(us.x, us.y, us.z), us.ry));
+} catch (e) { console.warn('관중 모형을 못 만들어 옛 관중으로 대신해요', e); C.useOldCrowd(); }
 
 /* ───────────── 기술 · 판정 표 ─────────────
  *  기술: 아래→위로 휘두르기 = 회전 걸기 · 위→아래 = 깎아 치기 · 위로 크게 = 로브 · 높은 공을 내려치기 = 스매시
@@ -474,6 +481,7 @@ function figSwing(p, shot, lead = 0.07) {
 function afterHit(p, q) {
   const b = G.ball, pr = b.predict(), recv = 1 - b.by, list = recv === 0 ? G.near : G.far;
   G.rallyN++; G.best = Math.max(G.best, G.rallyN); setRally(G.rallyN);
+  C.excite(Math.max(0, (G.rallyN - 3) / 9));                 // 랠리가 길수록 관중이 술렁(박수 치는 사람이 늘어남)
   if (G.rallyN >= 5 && G.rallyN % 2 === 1) { C.cheer(0.25 + Math.min(0.4, G.rallyN * 0.03)); sfx.swell(Math.min(1, G.rallyN * 0.08)); if (G.rallyN % 4 === 1) sfx.clap(0.14); }
   G.lastHit = { team: p.team, q }; G.receiver = null; G.contact = null; G.netHit = false; G.fate = '';
   for (const o of G.players) { o.swung = false; o.fig.setReady(0); if (o !== p) { o.tx = o.hx; o.tz = o.hz; o.hit = null; } }
@@ -692,7 +700,7 @@ function moveStep(p, sdt) {
 
 /* ───────────── 점수 ───────────── */
 function endPoint(team, why) {
-  if (G.pointOver) return; G.pointOver = true;
+  if (G.pointOver) return; G.pointOver = true; C.excite(0);
   const s = G.score, res = s.point(team), mine = team === 0 || G.versus, names = teamNames();
   if (team === 0) G.pointsWon++;
   G.log.push([team, why, G.rallyN]);

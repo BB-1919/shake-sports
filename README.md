@@ -30,8 +30,8 @@
 | `shared/rally.js` | 라켓 운동 공용 엔진 — 공(날기 · 튀기 · 네트) · 라켓(보낼 곳 → 속도) · 판정(때 맞추기 · 안팎 · 점수) · 컴퓨터 상대. 배드민턴 · 탁구는 값만 넣으면 같은 엔진으로 돈다 |
 | `shared/people.js` | 선수 캐릭터(직접 만든 3D) — 달리기 · 휘두르기 · 서브 · 기뻐하기(테니스는 3D 사람 모형을 못 받았을 때만 이것으로) |
 | `bowling/` | 볼링 — `index.html`(놀이) · `alley.js`(볼링장 그림) · `lane.js`(물리 · 점수 규칙) |
-| `tennis/` | 테니스 — `index.html`(놀이 · 조작 · 판정) · `court.js`(경기장 · 하늘 빛 · 그림자) · `player.js`(3D 선수 — 뼈 · 움직임 · 옷 색 · 라켓) · `post.js`(화면 다듬기 — 그늘 · 빛 번짐 · 톤매핑) · `sfx.js`(녹음 소리, 없으면 합성 소리) |
-| `assets/` | 첫 화면 대표 그림(게임 화면을 찍은 것) · 테니스 자료 `chars/`(사람 모형 · 움직임) · `tex/`(코트 · 잔디 · 그물 · 펜스) · `env/`(하늘) · `sfx/`(소리) — 출처는 아래 «그림 · 모형 · 소리» |
+| `tennis/` | 테니스 — `index.html`(놀이 · 조작 · 판정) · `court.js`(경기장 — 콘크리트 관중석 · 의자 · 강철 지붕 + 천막 · 조명탑 · 심판석 · 하늘 빛 · 그림자) · `player.js`(3D 선수 — 뼈 · 움직임 · 라켓) · `body.js`(보통 체형으로 다듬기 · 셔츠 · 바지 · 신발 «껍데기» 옷) · `crowd.js`(관중 — 사람 모형을 미리 찍은 그림 수백 장 + 가까운 자리만 진짜 3D · 심판) · `post.js`(화면 다듬기 — 그늘 · 빛 번짐 · 톤매핑) · `sfx.js`(녹음 소리, 없으면 합성 소리) |
+| `assets/` | 첫 화면 대표 그림(게임 화면을 찍은 것) · 테니스 자료 `chars/`(사람 모형 · 움직임) · `tex/`(코트 · 잔디 · 그물 · 펜스 · 콘크리트 · 천 결) · `env/`(하늘) · `sfx/`(소리) — 출처는 아래 «그림 · 모형 · 소리» |
 | `_dev/` · `shots/` · `test/` | 시험 도구 · 사진과 녹화 · 보고 때 사본(올릴 때는 빼도 됩니다) |
 
 ## 올릴 때
@@ -53,17 +53,20 @@
 
 ## 그림 · 모형 · 소리
 
-볼링 · 관중 · 간판 · 테니스 경기장 뼈대는 three.js 코드로 직접 만들었고, 볼링 소리는 Web Audio 로 직접 합성합니다. 테니스 2판에서 받아 쓴 자료는 아래뿐이고 **모두 CC0(퍼블릭 도메인 기증)** 입니다 — 받기 전에 그 자료 쪽의 라이선스 줄을 직접 확인했습니다(2026-12-23). 받은 파일을 잘라 · 줄여 · 합쳐 `assets/` 에 넣었습니다(다듬은 도구는 `_dev/v2/`). 합계 약 5.4MB.
+볼링 · 간판 · 테니스 경기장 뼈대는 three.js 코드로 직접 만들었고, 볼링 소리는 Web Audio 로 직접 합성합니다. 테니스 관중 · 심판은 아래 사람 모형(Quaternius)으로 만듭니다(불러올 때 여러 자세 · 각도로 찍어 그림으로 씀 — 따로 받는 파일 없음). 테니스에서 받아 쓴 자료는 아래뿐이고 **모두 CC0(퍼블릭 도메인 기증)** 입니다 — 받기 전에 그 자료 쪽의 라이선스 줄을 직접 확인했습니다(2026-12-23). 받은 파일을 잘라 · 줄여 · 합쳐 `assets/` 에 넣었습니다(다듬은 도구는 `_dev/v2/` · `_dev/v3/`). 합계 약 5.7MB.
 
 | 무엇 | 파일 | 받은 곳 | 라이선스 |
 |---|---|---|---|
 | 사람 몸(남 · 여) · 머리카락 · 살 · 눈 그림 — Universal Base Characters(Quaternius) | `assets/chars/body_m.glb` · `body_f.glb` · `hair.glb` · `*.jpg` | https://quaternius.itch.io/universal-base-characters | CC0 1.0 |
-| 사람 움직임(서 있기 · 뛰기 · 기뻐하기 등) — Universal Animation Library(Quaternius) · 테니스 자세는 이 뼈에 맞춰 직접 만듦 | `assets/chars/anims.glb` | https://quaternius.itch.io/universal-animation-library | CC0 1.0 |
+| 사람 움직임(서 있기 · 뛰기 · 앉기 · 기뻐하기 등) — Universal Animation Library(Quaternius) · 테니스 자세 · 관중 박수 · 환호는 이 뼈에 맞춰 직접 만듦 | `assets/chars/anims.glb` | https://quaternius.itch.io/universal-animation-library | CC0 1.0 |
 | 하늘 사진(HDRI) — Kloofendal 48d Partly Cloudy (Pure Sky) · Greg Zaal · Jarod Guest | `assets/env/sky_1k.hdr` | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | CC0 |
 | 코트 바닥 결(노멀 · 거칠기) — PaintedPlaster017 | `assets/tex/court_n.jpg` · `court_r.jpg` | https://ambientcg.com/view?id=PaintedPlaster017 | CC0 1.0 |
 | 잔디 — Grass004 | `assets/tex/grass_c.jpg` · `grass_n.jpg` | https://ambientcg.com/view?id=Grass004 | CC0 1.0 |
 | 그물 — Net004A | `assets/tex/net.png` | https://ambientcg.com/view?id=Net004A | CC0 1.0 |
 | 철망 펜스 — Fence007A | `assets/tex/fence.png` | https://ambientcg.com/view?id=Fence007A | CC0 1.0 |
+| 관중석 콘크리트(색 · 결) — Concrete034 | `assets/tex/concrete_c.jpg` · `concrete_n.jpg` | https://ambientcg.com/view?id=Concrete034 | CC0 1.0 |
+| 옷 천 결(셔츠 · 바지 · 신발) — Fabric061 | `assets/tex/cloth_n.jpg` | https://ambientcg.com/view?id=Fabric061 | CC0 1.0 |
+| 지붕 천막 · 파라솔 천 결 — Fabric030 | `assets/tex/canvas_n.jpg` | https://ambientcg.com/view?id=Fabric030 | CC0 1.0 |
 | 라켓 소리(약) — Hit a ball · Breviceps | `assets/sfx/hit_soft.mp3` | https://freesound.org/people/Breviceps/sounds/457039/ | CC0 1.0 |
 | 라켓 소리(보통) — Tennis-Ball-Hit · kletton97 | `assets/sfx/hit_mid.mp3` | https://freesound.org/people/kletton97/sounds/710041/ | CC0 1.0 |
 | 라켓 소리(세게) — Tennis smash · gprosser | `assets/sfx/hit_hard.mp3` | https://freesound.org/people/gprosser/sounds/412863/ | CC0 1.0 |
@@ -85,7 +88,7 @@ CC0 라 출처 표시 의무는 없지만 고마움으로 적어 둡니다. `ass
 
 ## 시험(개발용)
 
-`_dev/` 안의 도구로 돌립니다. 움직임 판정은 `node _dev/t_sense.mjs`(가짜 센서 · 브라우저 없이 · 테니스 기술 판정 포함), 화면 시험은 파이썬 + 플레이라이트 + 헤드리스 크롬입니다. 한꺼번에 돌리기는 `zsh _dev/run_all.sh <파이썬> <cannon-es.js 경로>`. 테니스 2판 조작(기울여 이동 · 코스 · 기술 넷 · 세기 · 둘이 겨루기 · 폰 화면)은 `_dev/t_ten4.py`.
+`_dev/` 안의 도구로 돌립니다. 움직임 판정은 `node _dev/t_sense.mjs`(가짜 센서 · 브라우저 없이 · 테니스 기술 판정 포함), 화면 시험은 파이썬 + 플레이라이트 + 헤드리스 크롬입니다. 한꺼번에 돌리기는 `zsh _dev/run_all.sh <파이썬> <cannon-es.js 경로>`. 테니스 2판 조작(기울여 이동 · 코스 · 기술 넷 · 세기 · 둘이 겨루기 · 폰 화면)은 `_dev/t_ten4.py`. 테니스 3판 관중(환호 · 술렁 · 품질 단계 · 모형을 못 받을 때 옛 관중)은 `_dev/v3/t_crowd.py`, 여러 카메라로 눈으로 보기는 `_dev/v3/look.py`.
 
 주소 끝에 `?mglocal` 을 붙이면 인터넷 없이 같은 브라우저의 두 탭끼리 이어집니다(연습 · 시험용).
 

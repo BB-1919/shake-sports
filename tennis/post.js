@@ -38,7 +38,7 @@ export class Post {
     const aoSize = ao.setSize.bind(ao); ao.setSize = (W, H) => aoSize(Math.max(2, W >> 1), Math.max(2, H >> 1));     // 화면 절반 크기로 가볍게
     // 그늘 계산용 그림에서는 빛무리 · 꼬리 · 반투명 판(깊이를 안 쓰는 것)을 뺀다 — 안 빼면 공 둘레에 네모 그늘이 생긴다
     const ov = ao.overrideVisibility.bind(ao);
-    ao.overrideVisibility = () => { ov(); this.scene.traverse(o => { if (o.visible && (o.isSprite || (o.material && o.material.transparent && o.material.depthWrite === false))) o.visible = false; }); };
+    ao.overrideVisibility = () => { ov(); this.scene.traverse(o => { if (o.visible && (o.isSprite || o.userData.noAO || (o.material && o.material.transparent && o.material.depthWrite === false))) o.visible = false; }); };
     cp.addPass(ao);
     const bl = this.bloomPass = new UnrealBloomPass(new THREE.Vector2(w >> 1, h >> 1), this.look.bloom, 0.45, this.look.threshold);
     cp.addPass(bl);
